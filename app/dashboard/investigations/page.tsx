@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, FlaskConical } from 'lucide-react'
+import { ChevronRight, FlaskConical, Plus } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { Spinner } from '@/components/spinner'
 import { addPlan, createInvestigation, listInvestigations, type Investigation } from '@/lib/sherlock-api'
@@ -23,18 +23,17 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
 }
 
-const STATUS_DOTS: Record<string, string> = {
-  interpreting: 'bg-sky-500',
-  planning: 'bg-sky-500',
-  clarifying: 'bg-amber-400',
-  starting: 'bg-sky-500',
-  running: 'bg-sky-500',
-  in_review: 'bg-emerald-500',
-  completed: 'bg-emerald-500',
-  failed: 'bg-red-500',
-  cancelled: 'bg-slate-400',
-  paused: 'bg-amber-500',
-  awaiting_approval: 'bg-amber-400',
+const STATUS_PILLS: Record<string, string> = {
+  interpreting: 'bg-sky-50 text-sky-700',
+  planning: 'bg-sky-50 text-sky-700',
+  starting: 'bg-sky-50 text-sky-700',
+  running: 'bg-sky-50 text-sky-700',
+  clarifying: 'bg-slate-100 text-slate-600',
+  awaiting_approval: 'bg-amber-50 text-amber-800',
+  paused: 'bg-amber-50 text-amber-800',
+  in_review: 'bg-emerald-50 text-emerald-700',
+  completed: 'bg-emerald-50 text-emerald-700',
+  failed: 'bg-red-50 text-red-700',
 }
 
 const SHOW_TEST_BUTTON = process.env.NODE_ENV === 'development'
@@ -98,31 +97,40 @@ export default function InvestigationsPage() {
   }
 
   return (
-    <div className="min-h-dvh">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 bg-white px-5 py-6 sm:px-8">
+    <div className="min-h-full">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eceae4] bg-white px-5 pb-6 pt-7 sm:px-10">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">AuditBook</h1>
-          <p className="mt-1 text-sm text-slate-500">Every Sherlock investigation in this workspace.</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.022em] text-slate-900">AuditBook</h1>
+          <p className="mt-1.5 text-sm text-slate-500">Every Sherlock investigation in this workspace.</p>
         </div>
-        {SHOW_TEST_BUTTON && (
-          <button
-            onClick={createTestInvestigation}
-            disabled={creating}
-            className="flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+        <div className="flex flex-wrap gap-2.5">
+          {SHOW_TEST_BUTTON && (
+            <button
+              onClick={createTestInvestigation}
+              disabled={creating}
+              className="flex h-11 items-center gap-2 rounded-full border border-[#dedbd2] bg-white px-5 text-sm font-medium text-slate-900 hover:border-slate-300 disabled:opacity-40"
+            >
+              {creating ? <Spinner size={14} /> : <FlaskConical size={15} strokeWidth={1.75} />}
+              New test investigation
+            </button>
+          )}
+          <Link
+            href="/dashboard"
+            className="flex h-11 items-center gap-2 rounded-full bg-[#0a0b0f] px-5 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgba(10,11,15,0.6)] hover:bg-slate-800"
           >
-            {creating ? <Spinner size={13} /> : <FlaskConical size={14} strokeWidth={1.75} />}
-            New test investigation
-          </button>
-        )}
-      </div>
+            <Plus size={15} strokeWidth={2} />
+            New investigation
+          </Link>
+        </div>
+      </header>
 
-      <div className="space-y-3 px-5 py-6 sm:px-8">
+      <div className="space-y-3 px-5 pb-10 pt-7 sm:px-10">
         {errorMessage && (
-          <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</div>
+          <div role="alert" className="rounded-[14px] border border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700">{errorMessage}</div>
         )}
 
         {investigations === null && !errorMessage && (
-          <div className="flex items-center gap-2 text-sm text-slate-400">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
             <Spinner size={16} /> Loading…
           </div>
         )}
@@ -131,31 +139,37 @@ export default function InvestigationsPage() {
           <div className="flex flex-col items-center gap-2 py-14 text-center">
             <span className="h-12 w-12 rounded-full border border-dashed border-slate-300" />
             <p className="text-sm font-semibold text-slate-900">Your AuditBook is empty</p>
-            <p className="max-w-md text-sm text-slate-500">
-              {SHOW_TEST_BUTTON
-                ? 'Create a test investigation to watch Sherlock run a plan.'
-                : 'Investigations you start will appear here.'}
-            </p>
+            <p className="max-w-md text-sm text-slate-500">Investigations you start will appear here.</p>
           </div>
         )}
 
-        {investigations?.map((investigation) => (
-          <Link
-            key={investigation.id}
-            href={`/dashboard/investigations/${investigation.id}`}
-            className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3.5 hover:border-slate-300"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-900">{investigation.question}</p>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOTS[investigation.status] || 'bg-slate-300'}`} />
-                {STATUS_LABELS[investigation.status] || investigation.status}
-                <span className="text-slate-400">· {timeAgo(investigation.created_at)}</span>
-              </p>
+        {investigations && investigations.length > 0 && (
+          <div className="overflow-hidden rounded-[14px] border border-[#e8e6df] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_24px_-20px_rgba(15,23,42,0.22)]">
+            {/* Header and rows share the same column widths. Below sm, status and time wrap under the question. */}
+            <div className="hidden grid-cols-[minmax(0,1fr)_11rem_7rem_1rem] gap-4 border-b border-[#eceae4] px-[22px] py-3 text-xs font-medium uppercase tracking-wide text-slate-400 sm:grid">
+              <span>Audit</span>
+              <span>Status</span>
+              <span>Created</span>
             </div>
-            <ChevronRight size={14} strokeWidth={1.75} className="flex-shrink-0 text-slate-300 group-hover:text-slate-500" />
-          </Link>
-        ))}
+            <div className="divide-y divide-[#eceae4]">
+              {investigations.map((investigation) => (
+                <Link
+                  key={investigation.id}
+                  href={`/dashboard/investigations/${investigation.id}`}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 px-[22px] py-4 transition hover:bg-slate-50 sm:grid sm:grid-cols-[minmax(0,1fr)_11rem_7rem_1rem]"
+                >
+                  <p className="w-full truncate text-[15px] font-medium text-slate-900 sm:w-auto">{investigation.question}</p>
+                  <span className={`flex items-center gap-1.5 justify-self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12.5px] font-medium ${STATUS_PILLS[investigation.status] || 'bg-slate-100 text-slate-600'}`}>
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                    {STATUS_LABELS[investigation.status] || investigation.status}
+                  </span>
+                  <span className="text-[12.5px] text-slate-500">{timeAgo(investigation.created_at)}</span>
+                  <ChevronRight size={16} strokeWidth={1.75} className="hidden text-slate-400 sm:block" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

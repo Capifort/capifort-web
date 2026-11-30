@@ -4,17 +4,14 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  Paperclip, ArrowUp, ChevronDown, Plus, FileText, ChevronRight,
+  ArrowUp, ArrowRight, ChevronDown, Plus,
 } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { Spinner } from '@/components/spinner'
 import { createInvestigation, listInvestigations, type Investigation } from '@/lib/sherlock-api'
 
-const selectedDocuments = [
-  { name: 'Annual 2025', color: 'bg-amber-50 text-amber-600' },
-  { name: 'Q4 Financials', color: 'bg-sky-50 text-sky-600' },
-  { name: 'Investor Deck', color: 'bg-slate-100 text-slate-500' },
-]
+// Placeholder: the investigation API doesn't accept a document selection yet
+const selectedDocuments = ['Annual 2025', 'Q4 Financials', 'Investor Deck']
 
 const STATUS_LABELS: Record<string, string> = {
   interpreting: 'Reading your question',
@@ -31,17 +28,17 @@ const STATUS_LABELS: Record<string, string> = {
   draft: 'Draft',
 }
 
-const STATUS_DOTS: Record<string, string> = {
-  interpreting: 'bg-sky-500',
-  planning: 'bg-sky-500',
-  starting: 'bg-sky-500',
-  running: 'bg-sky-500',
-  clarifying: 'bg-amber-400',
-  awaiting_approval: 'bg-amber-400',
-  paused: 'bg-amber-500',
-  in_review: 'bg-emerald-500',
-  completed: 'bg-emerald-500',
-  failed: 'bg-red-500',
+const STATUS_COLORS: Record<string, string> = {
+  interpreting: 'text-sky-700',
+  planning: 'text-sky-700',
+  starting: 'text-sky-700',
+  running: 'text-sky-700',
+  clarifying: 'text-amber-800',
+  awaiting_approval: 'text-amber-800',
+  paused: 'text-amber-800',
+  in_review: 'text-emerald-700',
+  completed: 'text-emerald-700',
+  failed: 'text-red-700',
 }
 
 function timeAgo(value: string) {
@@ -84,112 +81,94 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col px-10 py-8 lg:px-16">
-      <div className="flex flex-1 flex-col items-center justify-center py-16">
+    <div className="flex min-h-full flex-col px-5 pb-9 sm:px-10">
+      <section className="flex flex-1 flex-col items-center justify-center py-16 text-center">
         <div
-          className="mb-8 h-28 w-28 rounded-full shadow-[0_30px_60px_-15px_rgba(15,23,42,0.35)]"
-          style={{ background: 'radial-gradient(circle at 34% 30%, #52525b, #09090b 68%)' }}
+          aria-hidden="true"
+          className="h-24 w-24 rounded-full bg-[radial-gradient(circle_at_34%_30%,#52525b,#09090b_68%)] shadow-[0_30px_60px_-15px_rgba(15,23,42,0.42)]"
         />
 
-        <h1 className="text-center font-serif text-4xl text-slate-900 sm:text-5xl">
+        <h1 className="mt-9 text-3xl font-semibold tracking-[-0.035em] text-slate-900 sm:text-[40px] sm:leading-tight">
           What do you want to uncover?
         </h1>
-        <p className="mt-4 text-xs tracking-[0.3em] text-slate-400">
+        <p className="mt-4 text-[11px] font-medium tracking-[0.32em] text-slate-500">
           YOUR DOCUMENTS. A DEEPER TRUTH.
         </p>
 
-        <div className="mt-10 flex w-full max-w-2xl items-center gap-3 rounded-full border border-slate-200 bg-white py-3 pl-6 pr-3 shadow-sm">
-          <Paperclip size={16} strokeWidth={1.75} className="flex-shrink-0 text-slate-400" />
+        <div className="mt-10 flex w-full max-w-[720px] items-center gap-3 rounded-full border border-[#e4e2da] bg-white py-2.5 pl-6 pr-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_22px_44px_-28px_rgba(15,23,42,0.3)] focus-within:border-slate-400">
           <input
             type="text"
+            aria-label="Your question"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') askSherlock()
             }}
             disabled={asking}
-            placeholder="Which vendor bank changes were followed by a payment within 72 hours?"
-            className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            placeholder="Which vendor bank changes were followed by a payment?"
+            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
           />
           <button
             aria-label="Ask Sherlock"
             onClick={askSherlock}
             disabled={asking || !workspaceId || query.trim().length < 3}
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40"
+            className="flex h-[46px] w-[46px] flex-shrink-0 items-center justify-center rounded-full bg-[#0a0b0f] text-white hover:bg-slate-800 disabled:opacity-40"
           >
-            {asking ? <Spinner size={14} /> : <ArrowUp size={16} strokeWidth={2} />}
+            {asking ? <Spinner size={16} /> : <ArrowUp size={18} strokeWidth={2} />}
           </button>
         </div>
-        {errorMessage && <p className="mt-3 text-sm text-red-600">{errorMessage}</p>}
-        {!workspaceId && <p className="mt-3 text-xs text-slate-400">Select a workspace to ask Sherlock.</p>}
+        {errorMessage && <p role="alert" className="mt-3 text-sm text-red-600">{errorMessage}</p>}
+        {!workspaceId && <p className="mt-3 text-sm text-slate-500">Select a workspace to ask Sherlock.</p>}
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-          <button className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-600 hover:border-slate-300">
-            <FileText size={14} strokeWidth={1.75} className="text-slate-400" />
+        <div className="mt-[18px] flex flex-wrap items-center justify-center gap-2.5 text-[13px]">
+          <button className="flex h-11 items-center gap-2 rounded-full border border-[#e4e2da] bg-white px-[18px] font-medium text-slate-900 hover:border-slate-300">
             {selectedDocuments.length} documents selected
-            <ChevronDown size={13} strokeWidth={1.75} className="text-slate-400" />
+            <ChevronDown size={14} strokeWidth={1.75} />
           </button>
-
-          {selectedDocuments.map((doc) => (
-            <div
-              key={doc.name}
-              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-2 pl-2 pr-4"
-            >
-              <div className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg ${doc.color}`}>
-                <FileText size={13} strokeWidth={1.75} />
-              </div>
-              <span className="text-xs text-slate-700">{doc.name}</span>
-            </div>
+          {selectedDocuments.map((name) => (
+            <span key={name} className="rounded-full border border-[#e8e6df] px-3.5 py-2 text-slate-600">
+              {name}
+            </span>
           ))}
-
           <button
             aria-label="Add document"
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-600"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#e4e2da] bg-white text-slate-500 hover:border-slate-300"
           >
             <Plus size={15} strokeWidth={1.75} />
           </button>
         </div>
-      </div>
+      </section>
 
-      <div className="border-t border-slate-200 pt-8">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_260px]">
-          <div>
-            <h2 className="mb-4 text-sm font-medium text-slate-900">Recent investigations</h2>
-            {recentInvestigations === null && workspaceId && (
-              <p className="flex items-center gap-2 text-sm text-slate-400"><Spinner size={14} /> Loading…</p>
-            )}
-            {recentInvestigations?.length === 0 && (
-              <p className="text-sm text-slate-400">Questions you ask Sherlock will appear here.</p>
-            )}
-            <div className="grid gap-4 sm:grid-cols-3">
-              {recentInvestigations?.map((investigation) => (
-                <Link
-                  key={investigation.id}
-                  href={`/dashboard/investigations/${investigation.id}`}
-                  className="group rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-slate-300"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOTS[investigation.status] || 'bg-slate-300'}`} />
-                      {STATUS_LABELS[investigation.status] || investigation.status}
-                      <span className="text-slate-400">· {timeAgo(investigation.created_at)}</span>
-                    </span>
-                    <ChevronRight size={14} strokeWidth={1.75} className="text-slate-300 group-hover:text-slate-500" />
-                  </div>
-                  <p className="mt-3 line-clamp-2 text-sm font-medium text-slate-900">{investigation.question}</p>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-slate-200 pt-1 lg:border-l lg:pl-8 lg:pt-0">
-            <p className="font-serif text-lg leading-relaxed text-slate-800">
-              &ldquo;Better questions create a more certain tomorrow.&rdquo;
-            </p>
-            <p className="mt-3 text-xs tracking-[0.2em] text-slate-400">— CAPIFORT</p>
-          </div>
+      <section>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold text-slate-900">Recent investigations</h2>
+          <Link href="/dashboard/investigations" className="flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-slate-900">
+            View all <ArrowRight size={14} strokeWidth={1.75} />
+          </Link>
         </div>
-      </div>
+        {recentInvestigations === null && workspaceId && (
+          <p className="flex items-center gap-2 text-sm text-slate-500"><Spinner size={14} /> Loading…</p>
+        )}
+        {recentInvestigations?.length === 0 && (
+          <p className="text-sm text-slate-500">Questions you ask Sherlock will appear here.</p>
+        )}
+        <div className="grid gap-3.5 md:grid-cols-3">
+          {recentInvestigations?.map((investigation) => (
+            <Link
+              key={investigation.id}
+              href={`/dashboard/investigations/${investigation.id}`}
+              className="flex flex-col gap-3.5 rounded-[14px] border border-[#e8e6df] bg-white px-5 py-[18px] transition hover:-translate-y-px hover:border-[#c9c6bd]"
+            >
+              <span className={`flex items-center gap-2 text-[12.5px] font-medium ${STATUS_COLORS[investigation.status] || 'text-slate-600'}`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {STATUS_LABELS[investigation.status] || investigation.status}
+                <span className="font-normal text-slate-500">· {timeAgo(investigation.created_at)}</span>
+              </span>
+              <span className="line-clamp-2 text-sm font-medium leading-relaxed text-slate-900">{investigation.question}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

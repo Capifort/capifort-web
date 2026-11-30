@@ -96,10 +96,10 @@ export function PassageCard({
   const where = locationLabel(passage.location)
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white px-4 py-3.5">
+    <article className="rounded-[14px] border border-[#e8e6df] bg-white px-[22px] py-5">
       <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
         <FileBadge fileName={passage.file_name} />
-        <span className="min-w-0 truncate font-medium text-slate-900" title={passage.file_name}>
+        <span className="min-w-0 truncate font-medium text-sky-700" title={passage.file_name}>
           {passage.file_name}
         </span>
         <span className="flex-shrink-0">
@@ -108,7 +108,7 @@ export function PassageCard({
       </div>
 
       <p
-        className={`mt-2 whitespace-pre-line break-words text-[13.5px] leading-relaxed text-slate-700 ${
+        className={`mt-2 whitespace-pre-line break-words text-[15px] leading-[1.7] text-slate-800 ${
           expanded ? '' : 'line-clamp-4'
         }`}
       >
@@ -155,7 +155,7 @@ export function FactCard({ fact, onOpen }: { fact: FactResult; onOpen: (source: 
           location: fact.location,
         })
       }
-      className={`group rounded-xl border border-slate-200 bg-white px-4 py-3 ${canOpen ? 'cursor-pointer hover:border-slate-300' : ''}`}
+      className={`group rounded-[14px] border border-[#e8e6df] bg-white p-[18px] ${canOpen ? 'cursor-pointer hover:border-[#c9c6bd]' : ''}`}
     >
       <div className="flex items-start justify-between gap-3 text-[11.5px] text-slate-400">
         <span className="min-w-0 truncate">
@@ -183,7 +183,7 @@ export function EntityCard({ entity, onSelect }: { entity: EntityResult; onSelec
   return (
     <article
       onClick={onSelect}
-      className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-slate-300"
+      className="flex cursor-pointer items-start gap-3 rounded-[14px] border border-[#e8e6df] bg-white px-[18px] py-4 hover:border-[#c9c6bd]"
     >
       <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-semibold text-slate-900">
         {entity.type.slice(0, 1)}
