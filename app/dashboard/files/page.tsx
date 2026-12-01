@@ -302,20 +302,19 @@ export default function FilesPage() {
               <p className="text-sm text-slate-500">This folder is empty.</p>
             )}
 
-            {contents.subfolders.length > 0 && (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
-                {contents.subfolders.map((folder) => (
-                  <button
-                    key={folder.id}
-                    onClick={() => openFolder(folder)}
-                    className="flex items-center gap-3 rounded-[14px] border border-[#e8e6df] bg-white px-5 py-[18px] text-left hover:border-[#c9c6bd]"
-                  >
-                    <FolderIcon size={18} strokeWidth={1.75} className="flex-shrink-0 text-slate-500" />
-                    <span className="min-w-0 truncate text-[15px] font-medium text-slate-900">{folder.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            {contents.subfolders.map((folder) => (
+              <button
+                key={folder.id}
+                onClick={() => openFolder(folder)}
+                className="flex w-full items-center gap-4 rounded-[14px] border border-[#e8e6df] bg-white px-[22px] py-[15px] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#c9c6bd]"
+              >
+                <span className="flex h-[42px] w-[42px] flex-shrink-0 items-center justify-center rounded-[11px] bg-slate-100 text-slate-500">
+                  <FolderIcon size={18} strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-slate-900">{folder.name}</span>
+                <ChevronRight size={16} strokeWidth={1.75} className="flex-shrink-0 text-slate-400" />
+              </button>
+            ))}
 
             {contents.files.map((file) => (
               <button
