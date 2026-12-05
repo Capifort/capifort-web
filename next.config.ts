@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ['lucide-react'],
   },
   async rewrites() {
-    const apiTarget = process.env.DEV_API_PROXY || 'https://api.capifort.com'
+    const apiTarget = process.env.DEV_API_PROXY || 'https://prod-api.capifort.com'
     return [
       {
         source: '/api/:path*',
