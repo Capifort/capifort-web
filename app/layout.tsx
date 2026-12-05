@@ -18,6 +18,10 @@ const newsreader = Newsreader({
   style: ['normal', 'italic'],
 })
 
+// Amplify answers Next's page-data (RSC) requests for prebuilt pages with static HTML,
+// so render every page per request instead.
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: {
     default: 'Capifort — AI Operating System for Enterprise Intelligence',
