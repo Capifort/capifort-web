@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertTriangle, ArrowUp, ChevronDown, Search, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, X } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { getDomainFileTree, getFileDownloadUrl, type DomainFolderNode } from '@/lib/file-api'
 import { searchWorkspace, type SearchKind, type SearchResponse } from '@/lib/search-api'
@@ -53,8 +53,8 @@ function FilterMenu({
     <div className="relative">
       <button
         onClick={() => { setDraft(selected); setOpen((isOpen) => !isOpen) }}
-        className={`flex items-center gap-1 rounded-full border px-3 py-1 text-xs ${
-          selected.length ? 'border-slate-900 bg-slate-900 text-white' : 'border-dashed border-slate-300 bg-white text-slate-500'
+        className={`flex h-11 items-center gap-1.5 rounded-full border px-[18px] text-[13px] ${
+          selected.length ? 'border-[#0a0b0f] bg-[#0a0b0f] text-white' : 'border-dashed border-[#cfcbc0] text-slate-600'
         }`}
       >
         {label}: {summary} <ChevronDown size={12} />
@@ -63,7 +63,7 @@ function FilterMenu({
         <>
           <div className="fixed inset-0 z-10 bg-slate-900/20 sm:bg-transparent" onClick={() => setOpen(false)} />
           {/* A bottom sheet on phones, a dropdown from sm up */}
-          <div className="fixed inset-x-0 bottom-0 z-20 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-2 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-9 sm:w-64 sm:rounded-xl">
+          <div className="fixed inset-x-0 bottom-0 z-20 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-2 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-12 sm:w-64 sm:rounded-xl">
             {options.length === 0 && <p className="px-2 py-2 text-xs text-slate-400">Nothing to choose from yet.</p>}
             {options.map((option) => (
               <label key={option.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-[#FBFAF7]">
@@ -91,7 +91,7 @@ function LoadingCards() {
   return (
     <div className="space-y-2">
       {[0, 1, 2].map((index) => (
-        <div key={index} className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-4">
+        <div key={index} className="space-y-2 rounded-[14px] border border-[#e8e6df] bg-white px-[22px] py-5">
           <div className="h-2.5 w-1/2 animate-pulse rounded bg-slate-100" />
           <div className="h-2.5 w-full animate-pulse rounded bg-slate-100" />
           <div className="h-2.5 w-4/5 animate-pulse rounded bg-slate-100" />
@@ -182,52 +182,51 @@ function SearchView() {
   }
 
   return (
-    <div className="min-h-dvh">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 bg-white px-5 py-6 sm:px-8">
+    <div className="min-h-full">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eceae4] bg-white px-5 pb-6 pt-7 sm:px-10">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Search</h1>
-          <p className="mt-1 text-sm text-slate-500">Find evidence across this workspace&apos;s documents.</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.022em] text-slate-900">Search</h1>
+          <p className="mt-1.5 text-sm text-slate-500">Find evidence across this workspace&apos;s documents.</p>
         </div>
-        <span className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-500">
+        <span className="rounded-full border border-[#e4e2da] px-3.5 py-1.5 text-[12.5px] text-slate-500">
           Workspace: {user?.current_workspace?.name || 'current'}
         </span>
-      </div>
+      </header>
 
-      <div className="space-y-4 px-5 py-6 sm:px-8">
+      <div className="space-y-[18px] px-5 pb-10 pt-7 sm:px-10">
         <form
           onSubmit={(event) => { event.preventDefault(); runSearch(queryInput) }}
-          className="flex items-center gap-3 rounded-full border border-slate-200 bg-white py-2 pl-5 pr-2 shadow-sm"
+          className="flex items-center gap-3 rounded-full border border-[#e4e2da] bg-white py-2 pl-6 pr-2 shadow-[0_16px_34px_-28px_rgba(15,23,42,0.35)] focus-within:border-slate-400"
         >
-          <Search size={15} strokeWidth={1.75} className="flex-shrink-0 text-slate-400" />
           <input
             id="search-query"
+            aria-label="Search this workspace"
             value={queryInput}
             onChange={(event) => setQueryInput(event.target.value)}
             placeholder="Search invoices, contracts, approvals…"
             maxLength={500}
-            className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
           />
           <button
             type="submit"
-            aria-label="Search"
             disabled={status === 'loading' || queryInput.trim().length < 2}
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40"
+            className="h-11 flex-shrink-0 rounded-full bg-[#0a0b0f] px-6 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40"
           >
-            <ArrowUp size={15} strokeWidth={2} />
+            Search
           </button>
         </form>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
           {(['all', 'passages', 'facts', 'entities'] as const).map((kind) => (
             <button
               key={kind}
               onClick={() => setKindTab(kind)}
-              className={`rounded-full border px-3 py-1 ${kindTab === kind ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600'}`}
+              aria-pressed={kindTab === kind}
+              className={`h-11 rounded-full border px-[18px] ${kindTab === kind ? 'border-[#0a0b0f] bg-[#0a0b0f] text-white' : 'border-[#e4e2da] bg-white text-slate-900'}`}
             >
-              {kind === 'all' ? 'All' : `${KIND_LABELS[kind]}${searchResults ? ` ${counts[kind]}` : ''}`}
+              {kind === 'all' ? `All${searchResults ? ` ${total}` : ''}` : `${KIND_LABELS[kind]}${searchResults ? ` ${counts[kind]}` : ''}`}
             </button>
           ))}
-          <span className="w-2" />
           <FilterMenu
             label="Process"
             options={PROCESSES.map((process) => ({ id: process.id, label: `${process.id} · ${process.label}` }))}
@@ -243,13 +242,13 @@ function SearchView() {
           {(processes.length > 0 || fileIds.length > 0) && (
             <button
               onClick={() => { setProcesses([]); setFileIds([]); runSearch(queryInput, [], []) }}
-              className="flex items-center gap-1 text-slate-500 hover:text-slate-900"
+              className="flex h-11 items-center gap-1 text-slate-500 hover:text-slate-900"
             >
-              <X size={12} /> Clear filters
+              <X size={13} /> Clear filters
             </button>
           )}
           {status === 'done' && searchResults && (
-            <span className="ml-auto text-slate-400">
+            <span className="ml-auto text-[12.5px] text-slate-500">
               {total} results · {(searchResults.took_ms / 1000).toFixed(2)} s
             </span>
           )}
@@ -300,10 +299,10 @@ function SearchView() {
                   : 'Keyword search only. Meaning search is unavailable right now, so results may miss rephrased matches.'}
               </div>
             )}
-            <div className={kindTab === 'all' ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]' : ''}>
+            <div className={kindTab === 'all' ? 'grid gap-[18px] lg:grid-cols-[minmax(0,1fr)_300px]' : ''}>
               {showGroup('passages') && (
-                <section className="min-w-0 space-y-2">
-                  <h2 className="flex justify-between text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
+                <section className="min-w-0 space-y-3">
+                  <h2 className="flex justify-between text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                     Passages <span className="normal-case tracking-normal text-slate-500">ranked by RRF score</span>
                   </h2>
                   {searchResults.passages.length === 0 && <p className="text-xs text-slate-400">No matching passages.</p>}
@@ -314,8 +313,8 @@ function SearchView() {
               )}
               <div className="min-w-0 space-y-6">
                 {showGroup('facts') && (
-                  <section className="space-y-2">
-                    <h2 className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Facts</h2>
+                  <section className="space-y-3">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Facts</h2>
                     {searchResults.facts.length === 0 && <p className="text-xs text-slate-400">No matching facts.</p>}
                     {searchResults.facts.map((fact) => (
                       <FactCard key={fact.fact_id} fact={fact} onOpen={openSource} />
@@ -323,8 +322,8 @@ function SearchView() {
                   </section>
                 )}
                 {showGroup('entities') && (
-                  <section className="space-y-2">
-                    <h2 className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Entities</h2>
+                  <section className="space-y-3">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Entities</h2>
                     {searchResults.entities.length === 0 && <p className="text-xs text-slate-400">No matching entities.</p>}
                     {searchResults.entities.map((entity) => (
                       <EntityCard key={entity.entity_id} entity={entity} onSelect={() => searchFor(entity.name)} />

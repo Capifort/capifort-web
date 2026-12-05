@@ -3,31 +3,25 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { FileText, BarChart3, Database, ChevronsUpDown, Settings, LogOut, Search, ListChecks } from 'lucide-react'
+import { FileText, BarChart3, Database, ChevronsUpDown, Settings, LogOut, Search } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 
-const navItems = [
-  { href: '/dashboard', label: 'Sherlock', subtitle: 'Ask. Discover. Decide.' },
-  { href: '/dashboard/investigations', label: 'AuditBook', icon: ListChecks },
-  { href: '/dashboard/search', label: 'Search', icon: Search },
-  { href: '/dashboard/files', label: 'Documents', icon: FileText },
-  { href: '/dashboard/reports', label: 'Reports', icon: BarChart3, isComingSoon: true },
-  { href: '/dashboard/memory', label: 'Memory', icon: Database, isComingSoon: true },
-]
-
-function CapifortMark() {
+function InvestigateIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="url(#capifort-mark-gradient)" strokeWidth="2.5" strokeDasharray="38 18" strokeLinecap="round" />
-      <defs>
-        <linearGradient id="capifort-mark-gradient" x1="3" y1="3" x2="21" y2="21">
-          <stop offset="0%" stopColor="#0f172a" />
-          <stop offset="100%" stopColor="#94a3b8" />
-        </linearGradient>
-      </defs>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" strokeDasharray="40 16.5" />
+      <circle cx="12" cy="12" r="4.5" fill="currentColor" />
     </svg>
   )
 }
+
+const navItems = [
+  { href: '/dashboard', label: 'Investigate', subtitle: 'Ask. Discover. Decide.', icon: InvestigateIcon },
+  { href: '/dashboard/search', label: 'Search', icon: Search, badge: 'new' },
+  { href: '/dashboard/files', label: 'Documents', icon: FileText },
+  { href: '/dashboard/reports', label: 'Reports', icon: BarChart3, badge: 'soon' },
+  { href: '/dashboard/memory', label: 'Memory', icon: Database, badge: 'soon' },
+]
 
 function AccountMenu() {
   const { user, logout } = useAuth()
@@ -74,15 +68,15 @@ function AccountMenu() {
         </div>
       )}
 
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2.5 text-left">
-        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+      <button onClick={() => setOpen((o) => !o)} className="flex min-h-12 w-full items-center gap-3 px-2 text-left">
+        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#f5f5f7] text-[13px] font-semibold text-[#0a0b0f]">
           {(user?.username || 'U').slice(0, 1).toUpperCase()}
-        </div>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-slate-900">{user?.username || 'Account'}</span>
-          <span className="block truncate text-xs text-slate-400">{user?.domain?.name || 'Domain'}</span>
         </span>
-        <ChevronsUpDown size={14} strokeWidth={1.75} className="flex-shrink-0 text-slate-300" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-[#f5f5f7]">{user?.username || 'Account'}</span>
+          <span className="block truncate text-xs text-[#858c9b]">{user?.domain?.name || 'Domain'}</span>
+        </span>
+        <ChevronsUpDown size={15} strokeWidth={1.75} className="flex-shrink-0 text-[#858c9b]" />
       </button>
     </div>
   )
@@ -92,39 +86,58 @@ export function Sidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="flex h-full w-60 flex-shrink-0 flex-col justify-between border-r border-black/5 bg-[#F6F5F1] px-6 py-6">
+    <aside className="flex h-full w-64 flex-shrink-0 flex-col justify-between overflow-y-auto bg-[#0a0b0f] px-4 pb-5 pt-7">
       <div>
-        <div className="mb-10 flex items-center gap-2.5">
-          <CapifortMark />
-          <span className="text-sm font-semibold tracking-[0.2em] text-slate-900">CAPIFORT</span>
-        </div>
+        <Link href="/dashboard" className="mb-10 flex items-center gap-3 px-2.5 text-white">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray="40 16.5" strokeLinecap="round" />
+          </svg>
+          <span className="text-sm font-semibold tracking-[0.24em]">CAPIFORT</span>
+        </Link>
 
-        <nav className="space-y-5">
-          {navItems.map(({ href, label, subtitle, icon: Icon, isComingSoon }) => {
-            const active = href === '/dashboard' ? pathname === href : pathname.startsWith(href)
+        <nav aria-label="Primary" className="space-y-1">
+          {navItems.map(({ href, label, subtitle, icon: Icon, badge }) => {
+            // The AuditBook has no nav entry of its own; it belongs to Investigate
+            const active =
+              href === '/dashboard'
+                ? pathname === href || pathname.startsWith('/dashboard/investigations')
+                : pathname.startsWith(href)
             return (
-              <Link key={href} href={href} className="flex items-start gap-3">
-                {Icon ? (
-                  <Icon size={16} strokeWidth={1.75} className={active ? 'mt-0.5 text-slate-900' : 'mt-0.5 text-slate-400'} />
-                ) : (
-                  <span className={`mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full ${active ? 'bg-slate-900' : 'bg-slate-300'}`} />
-                )}
-                <span>
-                  <span className={`flex items-center gap-1.5 text-sm ${active ? 'font-medium text-slate-900' : 'text-slate-500'}`}>
-                    {label}
-                    {isComingSoon && (
-                      <span className="rounded-full bg-amber-50 px-1.5 text-[10px] font-medium leading-4 text-amber-600">soon</span>
-                    )}
-                  </span>
-                  {subtitle && <span className="block text-xs text-slate-400">{subtitle}</span>}
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={`flex min-h-12 items-center gap-3 rounded-xl border px-2.5 py-1.5 text-sm font-medium ${
+                  active ? 'border-[#2a2f3c] bg-[#171a22] text-white' : 'border-transparent text-[#b4bac7] hover:text-white'
+                }`}
+              >
+                <span
+                  className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[9px] ${
+                    active
+                      ? 'bg-[#f5f5f7] text-[#0a0b0f] shadow-[0_0_20px_-3px_rgba(255,222,170,0.6)]'
+                      : 'bg-[#14171e] text-[#d5dae5] shadow-[inset_0_0_0_1px_#252a35]'
+                  }`}
+                >
+                  <Icon size={17} strokeWidth={1.75} />
                 </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block">{label}</span>
+                  {subtitle && <span className="block text-[11.5px] font-normal text-[#858c9b]">{subtitle}</span>}
+                </span>
+                {badge && (
+                  <span className={`rounded-full px-2 py-0.5 text-[10.5px] ${badge === 'new' ? 'bg-[#221d36] text-violet-300' : 'bg-[#14171e] text-[#858c9b]'}`}>
+                    {badge}
+                  </span>
+                )}
               </Link>
             )
           })}
         </nav>
       </div>
 
-      <AccountMenu />
+      <div className="mt-6 border-t border-[#1f222b] pt-3">
+        <AccountMenu />
+      </div>
     </aside>
   )
 }

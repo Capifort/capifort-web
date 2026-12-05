@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ChevronRight, Folder as FolderIcon, Plus, Upload, X } from 'lucide-react'
+import { ChevronRight, Folder as FolderIcon, X } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import {
   getRootFolder,
@@ -58,10 +58,16 @@ function FileTypeBadge({ extension }: { extension: string | null }) {
   const className = FILE_TYPE_STYLES[ext] || 'bg-slate-100 text-slate-500'
   const label = ext ? ext.slice(0, 4).toUpperCase() : 'FILE'
   return (
-    <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${className}`}>
+    <span className={`flex h-[42px] w-[42px] flex-shrink-0 items-center justify-center rounded-[11px] text-[10px] font-semibold tracking-wide ${className}`}>
       {label}
-    </div>
+    </span>
   )
+}
+
+function statusPill(status: string) {
+  if (status === 'failed') return 'bg-red-50 text-red-700'
+  if (status === 'pending' || status === 'uploading' || status === 'processing') return 'bg-sky-50 text-sky-700'
+  return 'bg-emerald-50 text-emerald-700'
 }
 
 function NewFolderModal({ onClose, onCreate }: { onClose: () => void; onCreate: (name: string) => Promise<void> }) {
@@ -103,7 +109,7 @@ function NewFolderModal({ onClose, onCreate }: { onClose: () => void; onCreate: 
               required
               autoFocus
               placeholder="e.g. Contracts"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:border-slate-400 focus:outline-none"
             />
           </div>
           <button
@@ -130,6 +136,7 @@ export default function FilesPage() {
   const [newFolderOpen, setNewFolderOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [dragging, setDragging] = useState(false)
   const [viewingFile, setViewingFile] = useState<FileItem | null>(null)
 
   const loadContents = (folderId: string) => {
@@ -176,67 +183,83 @@ export default function FilesPage() {
     loadContents(currentFolderId)
   }
 
-  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file || !workspaceId || !currentFolderId) return
+  const uploadFiles = async (files: File[]) => {
+    if (files.length === 0 || uploading || !workspaceId || !currentFolderId) return
     setUploadError('')
     setUploading(true)
     try {
-      await uploadFile(workspaceId, currentFolderId, file)
-      loadContents(currentFolderId)
+      for (const file of files) {
+        await uploadFile(workspaceId, currentFolderId, file)
+      }
     } catch (err: any) {
       setUploadError(err.message || 'Failed to upload file.')
     } finally {
       setUploading(false)
+      // Reload even after a failure: earlier files in the batch may have uploaded
+      loadContents(currentFolderId)
     }
+  }
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    uploadFiles(files)
+  }
+
+  // Without preventDefault the browser opens a dropped file instead of handing it to us
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragging(true)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragging(false)
+    uploadFiles(Array.from(e.dataTransfer.files))
   }
 
   if (!workspaceId) {
     return (
-      <div className="min-h-dvh">
-        <div className="border-b border-slate-100 bg-white px-8 py-6">
-          <h1 className="text-lg font-semibold text-slate-900">Documents</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage folders and files in your workspace.</p>
-        </div>
-        <div className="px-8 py-8">
-          <p className="text-sm text-slate-400">
-            No workspace selected yet. Create or switch to one from Settings → Workspace.
-          </p>
-        </div>
+      <div className="min-h-full">
+        <header className="border-b border-[#eceae4] bg-white px-5 pb-6 pt-7 sm:px-10">
+          <h1 className="text-2xl font-semibold tracking-[-0.022em] text-slate-900">Documents</h1>
+          <p className="mt-1.5 text-sm text-slate-500">Manage folders and files in your workspace.</p>
+        </header>
+        <p className="px-5 py-7 text-sm text-slate-500 sm:px-10">
+          No workspace selected yet. Create or switch to one from Settings → Workspace.
+        </p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-dvh">
-      <div className="flex items-center justify-between border-b border-slate-100 bg-white px-8 py-6">
+    <div className="min-h-full">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eceae4] bg-white px-5 pb-6 pt-7 sm:px-10">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Documents</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage folders and files in your workspace.</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.022em] text-slate-900">Documents</h1>
+          <p className="mt-1.5 text-sm text-slate-500">Manage folders and files in your workspace.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex gap-2.5">
+          <button
+            onClick={() => setNewFolderOpen(true)}
+            className="h-11 rounded-full border border-[#dedbd2] bg-white px-5 text-sm font-medium text-slate-900 hover:border-slate-300"
+          >
+            New folder
+          </button>
           <label
-            className={`flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 ${
+            className={`flex h-11 items-center gap-2 rounded-full bg-[#0a0b0f] px-[22px] text-sm font-medium text-white hover:bg-slate-800 focus-within:ring-2 focus-within:ring-slate-400 ${
               uploading ? 'pointer-events-none opacity-50' : 'cursor-pointer'
             }`}
           >
-            {uploading ? <Spinner size={15} /> : <Upload size={15} strokeWidth={2} />}
-            {uploading ? 'Uploading…' : 'Upload File'}
-            <input type="file" onChange={handleUploadFile} disabled={uploading} className="hidden" />
+            {uploading && <Spinner size={15} />}
+            {uploading ? 'Uploading…' : 'Upload files'}
+            <input type="file" multiple onChange={handleFileInput} disabled={uploading} className="sr-only" />
           </label>
-          <button
-            onClick={() => setNewFolderOpen(true)}
-            className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            <Plus size={15} strokeWidth={2} />
-            New Folder
-          </button>
         </div>
-      </div>
+      </header>
 
       {uploadError && (
-        <div className="border-b border-red-100 bg-red-50 px-8 py-2 text-sm text-red-600">{uploadError}</div>
+        <div role="alert" className="border-b border-red-100 bg-red-50 px-5 py-2 text-sm text-red-700 sm:px-10">{uploadError}</div>
       )}
 
       {newFolderOpen && <NewFolderModal onClose={() => setNewFolderOpen(false)} onCreate={handleCreateFolder} />}
@@ -245,63 +268,87 @@ export default function FilesPage() {
         <DocumentViewer workspaceId={workspaceId} file={viewingFile} onClose={() => setViewingFile(null)} />
       )}
 
-      <div className="px-8 py-8">
-        <div className="mb-6 flex items-center gap-2 text-sm">
+      <div
+        className="space-y-3 px-5 pb-10 pt-7 sm:px-10"
+        onDragOver={handleDragOver}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+      >
+        <nav aria-label="Folder path" className="flex flex-wrap items-center gap-2 pb-1 text-sm">
           {breadcrumb.map((crumb, i) => (
             <span key={crumb.id} className="flex items-center gap-2">
-              {i > 0 && <ChevronRight size={13} className="text-slate-300" />}
+              {i > 0 && <ChevronRight size={13} className="text-slate-400" />}
               <button
                 onClick={() => jumpToBreadcrumb(i)}
-                className={i === breadcrumb.length - 1 ? 'font-semibold text-slate-900' : 'text-slate-500 hover:text-slate-700'}
+                className={i === breadcrumb.length - 1 ? 'font-semibold text-slate-900' : 'text-slate-500 hover:text-slate-900'}
               >
                 {crumb.name}
               </button>
             </span>
           ))}
-        </div>
+        </nav>
 
         {status === 'loading' && (
-          <div className="flex items-center gap-2 text-sm text-slate-400">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
             <Spinner size={15} />
             Loading…
           </div>
         )}
-        {status === 'error' && <p className="text-sm text-red-600">Couldn&apos;t load folder contents.</p>}
+        {status === 'error' && <p role="alert" className="text-sm text-red-600">Couldn&apos;t load folder contents.</p>}
 
         {status === 'success' && contents && (
-          <div className="rounded-xl border border-slate-200 bg-white">
+          <>
             {contents.subfolders.length === 0 && contents.files.length === 0 && (
-              <p className="p-6 text-sm text-slate-400">This folder is empty.</p>
+              <p className="text-sm text-slate-500">This folder is empty.</p>
             )}
-            <div className="divide-y divide-slate-50">
-              {contents.subfolders.map((folder) => (
-                <button
-                  key={folder.id}
-                  onClick={() => openFolder(folder)}
-                  className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-slate-50"
-                >
-                  <FolderIcon size={16} strokeWidth={1.75} className="flex-shrink-0 text-violet-500" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{folder.name}</span>
-                  <ChevronRight size={14} className="flex-shrink-0 text-slate-300" />
-                </button>
-              ))}
-              {contents.files.map((file) => (
-                <button
-                  key={file.id}
-                  onClick={() => setViewingFile(file)}
-                  className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-slate-50"
-                >
-                  <FileTypeBadge extension={file.extension} />
-                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{file.name}</span>
-                  <span className="flex-shrink-0 text-xs text-slate-400">{formatBytes(file.size)}</span>
-                  <span className="flex flex-shrink-0 items-center gap-1.5 text-xs text-slate-400">
-                    {(file.status === 'pending' || file.status === 'uploading') && <Spinner size={12} />}
-                    {file.status}
+
+            {contents.subfolders.map((folder) => (
+              <button
+                key={folder.id}
+                onClick={() => openFolder(folder)}
+                className="flex w-full items-center gap-4 rounded-[14px] border border-[#e8e6df] bg-white px-[22px] py-[15px] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#c9c6bd]"
+              >
+                <span className="flex h-[42px] w-[42px] flex-shrink-0 items-center justify-center rounded-[11px] bg-slate-100 text-slate-500">
+                  <FolderIcon size={18} strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-slate-900">{folder.name}</span>
+                <ChevronRight size={16} strokeWidth={1.75} className="flex-shrink-0 text-slate-400" />
+              </button>
+            ))}
+
+            {contents.files.map((file) => (
+              <button
+                key={file.id}
+                onClick={() => setViewingFile(file)}
+                className="flex w-full flex-wrap items-center gap-4 rounded-[14px] border border-[#e8e6df] bg-white px-[22px] py-[15px] text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#c9c6bd]"
+              >
+                <FileTypeBadge extension={file.extension} />
+                <span className="min-w-0 flex-1 basis-[220px]">
+                  <span className="block truncate text-[15px] font-medium text-slate-900">{file.name}</span>
+                  <span className="mt-1 block text-[12.5px] text-slate-500">
+                    {formatBytes(file.size)}
+                    {file.created_at && ` · ${new Date(file.created_at).toLocaleDateString()}`}
                   </span>
-                </button>
-              ))}
+                </span>
+                <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium capitalize ${statusPill(file.status)}`}>
+                  {file.status === 'pending' || file.status === 'uploading' ? (
+                    <Spinner size={12} />
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                  )}
+                  {file.status}
+                </span>
+              </button>
+            ))}
+
+            <div
+              className={`flex min-h-[88px] items-center justify-center rounded-[14px] border-[1.5px] border-dashed px-4 text-center text-sm text-slate-600 ${
+                dragging ? 'border-slate-900 bg-white' : 'border-[#d6d2c6]'
+              }`}
+            >
+              Drop files here to add them to this folder
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>
