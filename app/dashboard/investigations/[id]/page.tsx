@@ -124,13 +124,13 @@ function passageLocation(location: SearchPassage['location']) {
 function SearchCard({ search }: { search: SearchSummary | null }) {
   if (!search) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-400">
+      <div className="flex items-center gap-2 rounded-2xl border border-[#e7e6e1] bg-white px-5 py-3.5 text-xs text-slate-500">
         <StatusDot status="running" /> Searching the knowledge index…
       </div>
     )
   }
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-[#e7e6e1] bg-white p-[22px]">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-slate-900">Sources found first</p>
         <p className="text-xs text-slate-400">
@@ -190,17 +190,17 @@ function StepDetail({ step }: { step: InvestigationStep }) {
     ['Depends on', step.after.length ? step.after.join(', ') : '—'],
   ]
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-900">
+    <aside aria-label="Step detail" className="rounded-[18px] border border-[#e7e6e1] bg-white p-[26px]">
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <h2 className="text-base font-semibold text-slate-900">
           {step.key} · {step.title}
-        </p>
+        </h2>
         <span className="flex items-center gap-1.5 text-xs text-slate-500">
           <StatusDot status={step.status} />
           {STATUS_LABELS[step.status] || step.status}
         </span>
       </div>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-xs">
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2.5 text-[13.5px]">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-slate-400">{label}</dt>
@@ -208,11 +208,11 @@ function StepDetail({ step }: { step: InvestigationStep }) {
           </div>
         ))}
       </dl>
-      {step.summary && <p className="mt-3 rounded-lg bg-[#FBFAF7] px-3 py-2 text-xs text-slate-700">{step.summary}</p>}
+      {step.summary && <p className="mt-4 rounded-xl bg-[#faf9f6] px-[18px] py-4 leading-relaxed text-slate-700">{step.summary}</p>}
       {step.error?.message && (
         <p className="mt-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-700">{step.error.message}</p>
       )}
-    </div>
+    </aside>
   )
 }
 
@@ -383,38 +383,48 @@ export default function InvestigationPage() {
   const finished = steps.filter((step) => step.status === 'completed').length
   const selected = steps.find((step) => step.key === selectedKey) || steps.find((step) => step.status === 'running') || steps[0]
   const waitsForReview = steps.some((step) => step.type === FINDINGS_STEP && step.agent === FINDINGS_AGENT)
+  const awaitingApproval = investigation.status === 'awaiting_approval' && plan
+  const planHasErrors = (plan?.validation?.errors?.length || 0) > 0
 
   return (
-    <div className="min-h-dvh">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 bg-white px-5 py-6 sm:px-8">
-        <div className="min-w-0">
+    <div className="min-h-full">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eceae4] bg-white px-5 pb-6 pt-7 sm:px-10">
+        <div className="min-w-0 flex-1 basis-[420px]">
           <Link
             href="/dashboard/investigations"
-            className="mb-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900"
+            className="mb-2.5 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900"
           >
             <ChevronLeft size={13} strokeWidth={1.75} />
             AuditBook
           </Link>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">Sherlock investigation</p>
-          <h1 className="mt-1 text-lg font-semibold text-slate-900">{investigation.question}</h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
+          <h1 className="text-2xl font-semibold tracking-[-0.022em] text-slate-900">{investigation.question}</h1>
+          <p className="mt-2.5 flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <StatusDot status={investigation.status} />
             {STATUS_LABELS[investigation.status] || investigation.status}
-            {plan && <span className="text-slate-400">· plan v{plan.version} · {finished} of {steps.length} steps done</span>}
+            {plan && <span className="text-slate-500">· plan v{plan.version} · {finished} of {steps.length} steps done</span>}
           </p>
         </div>
+        {awaitingApproval && (
+          <button
+            onClick={() => approve(plan.version)}
+            disabled={approving || planHasErrors}
+            className="h-11 rounded-full bg-[#111729] px-[22px] text-sm font-medium text-white shadow-[0_10px_22px_-12px_rgba(17,23,41,0.7)] hover:bg-slate-800 disabled:opacity-40"
+          >
+            {approving ? 'Starting…' : `Approve v${plan.version} and run`}
+          </button>
+        )}
         {CANCELLABLE.includes(investigation.status) && (
           <button
             onClick={cancel}
             disabled={cancelling}
-            className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 disabled:opacity-40"
+            className="h-11 rounded-full border border-[#e3e1d9] bg-white px-6 text-sm font-medium text-slate-900 hover:border-slate-300 disabled:opacity-40"
           >
             {cancelling ? 'Cancelling…' : 'Cancel run'}
           </button>
         )}
-      </div>
+      </header>
 
-      <div className="space-y-4 px-5 py-6 sm:px-8">
+      <div className="space-y-5 px-5 pb-10 pt-7 sm:px-10">
         {(errorMessage || investigation.error?.message) && (
           <div className="flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
             <AlertTriangle size={14} />
@@ -432,7 +442,7 @@ export default function InvestigationPage() {
 
         {PLANNER_WORKING.includes(investigation.status) && <PlannerWorking status={investigation.status} />}
 
-        {investigation.intent?.understood && ['interpreting', 'clarifying', 'planning', 'awaiting_approval'].includes(investigation.status) && (
+        {investigation.intent?.understood && ['interpreting', 'clarifying', 'planning'].includes(investigation.status) && (
           <IntentCard intent={investigation.intent} />
         )}
 
@@ -440,12 +450,11 @@ export default function InvestigationPage() {
           <ClarifyCard questions={investigation.intent.questions} submitting={answering} onSubmit={submitAnswers} />
         )}
 
-        {investigation.status === 'awaiting_approval' && plan && (
+        {awaitingApproval && (
           <PlanReview
             plan={plan}
-            approving={approving}
+            intent={investigation.intent}
             revising={revising}
-            onApprove={() => approve(plan.version)}
             onRevise={(instruction) => requestRevision(plan.version, instruction)}
           />
         )}
@@ -472,21 +481,22 @@ export default function InvestigationPage() {
         )}
 
         {plan && !['awaiting_approval', 'planning'].includes(investigation.status) && (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <ol className="rounded-xl border border-slate-200 bg-white py-1.5">
+          <div className="grid items-start gap-[22px] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <ol aria-label="Run steps" className="rounded-[18px] border border-[#e7e6e1] bg-white py-2">
               {steps.map((step, index) => (
                 <li key={step.key}>
                   <button
                     onClick={() => setSelectedKey(step.key)}
-                    className={`grid w-full grid-cols-[10px_22px_minmax(0,1fr)_auto] items-start gap-2.5 px-4 py-2.5 text-left hover:bg-[#FBFAF7] ${
-                      selected?.key === step.key ? 'bg-[#FBFAF7] shadow-[inset_2px_0_0_#0f172a]' : ''
+                    aria-pressed={selected?.key === step.key}
+                    className={`grid w-full grid-cols-[10px_22px_minmax(0,1fr)_auto] items-start gap-3.5 px-6 py-4 text-left hover:bg-[#faf9f6] ${
+                      selected?.key === step.key ? 'bg-[#faf9f6] shadow-[inset_3px_0_0_#111729]' : ''
                     }`}
                   >
-                    <span className="mt-1.5"><StatusDot status={step.status} /></span>
+                    <span className="mt-2 flex"><StatusDot status={step.status} /></span>
                     <span className="pt-0.5 text-[11px] tabular-nums text-slate-400">{String(index + 1).padStart(2, '0')}</span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-slate-900">{step.title}</span>
-                      <span className="block truncate text-xs text-slate-400">{step.agent || step.type || step.key}</span>
+                      <span className="block truncate text-[15.5px] font-medium text-slate-900">{step.title}</span>
+                      <span className="mt-1.5 block truncate text-[13px] text-slate-500">{step.agent || step.type || step.key}</span>
                     </span>
                     <span className="pt-0.5 text-xs text-slate-400">{STATUS_LABELS[step.status] || step.status}</span>
                   </button>
