@@ -2,60 +2,31 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { ChevronRight, FlaskConical, Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { Spinner } from '@/components/spinner'
-import { addPlan, createInvestigation, listInvestigations, type Investigation } from '@/lib/sherlock-api'
+import { listInvestigations, type Investigation } from '@/lib/sherlock-api'
 
 const STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  interpreting: 'Reading your question',
-  clarifying: 'Needs your answers',
-  planning: 'Drafting the plan',
-  awaiting_approval: 'Awaiting approval',
   starting: 'Starting',
   running: 'In progress',
-  paused: 'Paused',
   needs_input: 'Waiting for you',
   awaiting_controls: 'Needs your approval',
-  in_review: 'Ready for review',
-  completed: 'Completed',
+  in_review: 'Ready to close',
+  completed: 'Closed',
   failed: 'Failed',
   cancelled: 'Cancelled',
 }
 
 const STATUS_PILLS: Record<string, string> = {
-  interpreting: 'bg-sky-50 text-sky-700',
-  planning: 'bg-sky-50 text-sky-700',
   starting: 'bg-sky-50 text-sky-700',
   running: 'bg-sky-50 text-sky-700',
-  clarifying: 'bg-slate-100 text-slate-600',
-  awaiting_approval: 'bg-amber-50 text-amber-800',
-  paused: 'bg-amber-50 text-amber-800',
   needs_input: 'bg-amber-50 text-amber-800',
   awaiting_controls: 'bg-amber-50 text-amber-800',
   in_review: 'bg-emerald-50 text-emerald-700',
   completed: 'bg-emerald-50 text-emerald-700',
   failed: 'bg-red-50 text-red-700',
 }
-
-const SHOW_TEST_BUTTON = process.env.NODE_ENV === 'development'
-
-const TEST_QUESTION = 'Test: vendor bank changes paid within 72 hours'
-const TEST_STEPS = [
-  { key: 's1', title: 'Retrieve payments', type: 'retrieve_population', agent: 'data_investigator' },
-  { key: 's2', title: 'Retrieve bank changes', type: 'retrieve_population', agent: 'data_investigator' },
-  { key: 's3', title: 'Correlate payments and changes', type: 'correlate', agent: 'control_tester', after: ['s1', 's2'] },
-  {
-    key: 's4',
-    title: 'Draft findings',
-    type: 'draft_findings',
-    agent: 'finding_generator',
-    after: ['s3'],
-    gate: 'after_review',
-  },
-]
 
 function timeAgo(value: string) {
   const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000)
@@ -66,38 +37,22 @@ function timeAgo(value: string) {
   return new Date(value).toLocaleDateString()
 }
 
-export default function InvestigationsPage() {
+export default function AuditBookPage() {
   const { user } = useAuth()
-  const router = useRouter()
   const workspaceId = user?.current_workspace_id || null
 
   const [investigations, setInvestigations] = useState<Investigation[] | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
-  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (!workspaceId) return
     listInvestigations(workspaceId, 50)
       .then(setInvestigations)
-      .catch((error) => setErrorMessage(error?.message || 'Could not load investigations.'))
+      .catch((error) => setErrorMessage(error?.message || 'Could not load your audits.'))
   }, [workspaceId])
 
-  const createTestInvestigation = async () => {
-    if (!workspaceId) return
-    setCreating(true)
-    setErrorMessage('')
-    try {
-      const investigation = await createInvestigation(workspaceId, TEST_QUESTION, false)
-      await addPlan(workspaceId, investigation.id, TEST_STEPS)
-      router.push(`/dashboard/investigations/${investigation.id}`)
-    } catch (error: any) {
-      setErrorMessage(error?.message || 'Could not create the test investigation.')
-      setCreating(false)
-    }
-  }
-
   if (!workspaceId) {
-    return <p className="px-8 py-8 text-sm text-slate-400">Select a workspace to see its investigations.</p>
+    return <p className="px-8 py-8 text-sm text-slate-400">Select a workspace to see its audits.</p>
   }
 
   return (
@@ -105,25 +60,15 @@ export default function InvestigationsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eceae4] bg-white px-5 pb-6 pt-7 sm:px-10">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.022em] text-slate-900">AuditBook</h1>
-          <p className="mt-1.5 text-sm text-slate-500">Every Sherlock investigation in this workspace.</p>
+          <p className="mt-1.5 text-sm text-slate-500">Every Sherlock audit in this workspace.</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {SHOW_TEST_BUTTON && (
-            <button
-              onClick={createTestInvestigation}
-              disabled={creating}
-              className="flex h-11 items-center gap-2 rounded-full border border-[#dedbd2] bg-white px-5 text-sm font-medium text-slate-900 hover:border-slate-300 disabled:opacity-40"
-            >
-              {creating ? <Spinner size={14} /> : <FlaskConical size={15} strokeWidth={1.75} />}
-              New test investigation
-            </button>
-          )}
           <Link
             href="/dashboard"
             className="flex h-11 items-center gap-2 rounded-full bg-[#0a0b0f] px-5 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgba(10,11,15,0.6)] hover:bg-slate-800"
           >
             <Plus size={15} strokeWidth={2} />
-            New investigation
+            New audit
           </Link>
         </div>
       </header>
@@ -143,7 +88,7 @@ export default function InvestigationsPage() {
           <div className="flex flex-col items-center gap-2 py-14 text-center">
             <span className="h-12 w-12 rounded-full border border-dashed border-slate-300" />
             <p className="text-sm font-semibold text-slate-900">Your AuditBook is empty</p>
-            <p className="max-w-md text-sm text-slate-500">Investigations you start will appear here.</p>
+            <p className="max-w-md text-sm text-slate-500">Audits you start will appear here.</p>
           </div>
         )}
 

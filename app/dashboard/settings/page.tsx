@@ -5,8 +5,10 @@ import { MembersTab } from '@/components/settings/members-tab'
 import { DomainTab } from '@/components/settings/domain-tab'
 import { WorkspaceTab } from '@/components/settings/workspace-tab'
 import { IngestionTab } from '@/components/settings/ingestion-tab'
+import { AgentsTab } from '@/components/settings/agents-tab'
+import { useAuth } from '@/context/auth-context'
 
-type SettingsTab = 'members' | 'domain' | 'workspace' | 'ingestion'
+type SettingsTab = 'members' | 'domain' | 'workspace' | 'ingestion' | 'agents'
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'members', label: 'Members' },
@@ -15,8 +17,13 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'ingestion', label: 'Ingestion' },
 ]
 
+// The agent registry is global, so only platform admins manage it
+const ADMIN_TABS: { id: SettingsTab; label: string }[] = [{ id: 'agents', label: 'Agents' }]
+
 export default function SettingsPage() {
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<SettingsTab>('members')
+  const tabs = user?.role === 'admin' ? [...TABS, ...ADMIN_TABS] : TABS
 
   return (
     <div className="min-h-dvh">
@@ -25,7 +32,7 @@ export default function SettingsPage() {
         <p className="mt-1 text-sm text-slate-500">Manage your organization's members and permissions.</p>
 
         <div className="mt-5 flex gap-1 border-b border-slate-100">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
@@ -46,6 +53,7 @@ export default function SettingsPage() {
         {activeTab === 'domain' && <DomainTab />}
         {activeTab === 'workspace' && <WorkspaceTab />}
         {activeTab === 'ingestion' && <IngestionTab />}
+        {activeTab === 'agents' && user?.role === 'admin' && <AgentsTab />}
       </div>
     </div>
   )

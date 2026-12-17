@@ -14,20 +14,14 @@ import { listInvestigations, startAudit, type Investigation } from '@/lib/sherlo
 const selectedDocuments = ['Annual 2025', 'Q4 Financials', 'Investor Deck']
 
 const STATUS_LABELS: Record<string, string> = {
-  interpreting: 'Reading your question',
-  clarifying: 'Needs your answers',
-  planning: 'Drafting the plan',
-  awaiting_approval: 'Awaiting approval',
   starting: 'Starting',
   running: 'In progress',
-  paused: 'Paused',
   needs_input: 'Waiting for you',
   awaiting_controls: 'Needs your approval',
   in_review: 'Ready to close',
   completed: 'Closed',
   failed: 'Failed',
   cancelled: 'Cancelled',
-  draft: 'Draft',
 }
 
 const STATUS_PILLS: Record<string, string> = {
@@ -41,8 +35,6 @@ const STATUS_PILLS: Record<string, string> = {
 }
 
 const RECENT_AUDITS = 5
-// The list endpoint returns investigations and audits together, so it fetches more and keeps the audits
-const FETCHED_FOR_RECENT = 50
 
 function AuditIllustration() {
   return (
@@ -107,10 +99,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!workspaceId) return
-    listInvestigations(workspaceId, FETCHED_FOR_RECENT)
-      .then((investigations) =>
-        setRecentAudits(investigations.filter((item) => item.mode === 'audit').slice(0, RECENT_AUDITS))
-      )
+    listInvestigations(workspaceId, RECENT_AUDITS)
+      .then(setRecentAudits)
       .catch((error) => setRecentError(error?.message || 'Could not load your audits.'))
   }, [workspaceId])
 
