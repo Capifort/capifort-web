@@ -11,6 +11,8 @@ export type InvestigationStatus =
   | 'starting'
   | 'running'
   | 'paused'
+  | 'needs_input'
+  | 'awaiting_controls'
   | 'in_review'
   | 'completed'
   | 'failed'
@@ -66,6 +68,8 @@ export interface Investigation {
   question: string
   intent: InvestigationIntent | null
   status: InvestigationStatus
+  // 'audit' is a chat with the supervisor; everything else runs a step plan
+  mode: string
   current_plan_id: string | null
   approved_plan_id: string | null
   workflow_id: string | null
@@ -201,6 +205,24 @@ export const cancelInvestigation = (workspaceId: string, investigationId: string
 
 export const createInvestigation = (workspaceId: string, question: string, autoPlan = true): Promise<Investigation> =>
   apiFetch(base(workspaceId), { method: 'POST', body: JSON.stringify({ question, auto_plan: autoPlan }) })
+
+const auditsPath = (workspaceId: string) => `/api/workspaces/${workspaceId}/sherlock/audits`
+
+export const startAudit = (workspaceId: string, request: string): Promise<Investigation> =>
+  apiFetch(auditsPath(workspaceId), { method: 'POST', body: JSON.stringify({ request }) })
+
+// The api only queues these three; their outcome arrives on the event stream
+export const sendAuditMessage = (workspaceId: string, auditId: string, text: string): Promise<void> =>
+  apiFetch(`${auditsPath(workspaceId)}/${auditId}/messages`, { method: 'POST', body: JSON.stringify({ text }) })
+
+export const approveControls = (workspaceId: string, auditId: string, version: number): Promise<void> =>
+  apiFetch(`${auditsPath(workspaceId)}/${auditId}/approve-controls`, {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+  })
+
+export const closeAudit = (workspaceId: string, auditId: string): Promise<void> =>
+  apiFetch(`${auditsPath(workspaceId)}/${auditId}/close`, { method: 'POST' })
 
 export const answerQuestions = (
   workspaceId: string,

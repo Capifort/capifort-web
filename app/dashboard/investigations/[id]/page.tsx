@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { AlertTriangle, ChevronLeft, FileText, Table2 } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { Spinner } from '@/components/spinner'
+import { AuditWorkspace } from '@/components/sherlock/audit-workspace'
 import { ClarifyCard, IntentCard, PlannerWorking, PlanReview } from '@/components/sherlock/ask-and-plan'
 import { CaseReview, FindingsCard } from '@/components/sherlock/review-and-findings'
 import {
@@ -248,6 +249,8 @@ export default function InvestigationPage() {
     const follow = async () => {
       try {
         const loaded = await load()
+        // The audit workspace follows its own stream
+        if (loaded?.investigation.mode === 'audit') return
         if (!loaded || TERMINAL_STATUSES.includes(loaded.investigation.status)) return
         while (!stopped) {
           const outcome = await streamInvestigationEvents(
@@ -281,14 +284,15 @@ export default function InvestigationPage() {
     }
   }, [workspaceId, id, load, followAttempt])
 
+  const isAudit = detail?.investigation.mode === 'audit'
   const currentStatus = detail?.investigation.status
   useEffect(() => {
-    if (!currentStatus || !POLLED_STATUSES.includes(currentStatus)) return
+    if (isAudit || !currentStatus || !POLLED_STATUSES.includes(currentStatus)) return
     const timer = setInterval(() => {
       load().catch(() => {})
     }, POLL_MS)
     return () => clearInterval(timer)
-  }, [currentStatus, load])
+  }, [isAudit, currentStatus, load])
 
   const approve = async (version: number) => {
     if (!workspaceId || !id) return
@@ -377,6 +381,10 @@ export default function InvestigationPage() {
         {errorMessage ? errorMessage : (<><Spinner size={16} /> Loading…</>)}
       </div>
     )
+  }
+
+  if (isAudit) {
+    return <AuditWorkspace key={id} workspaceId={workspaceId} audit={detail.investigation} />
   }
 
   const { investigation, plan, steps } = detail
