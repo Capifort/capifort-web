@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, RotateCcw, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, Folder, RotateCcw, X } from 'lucide-react'
 import { Spinner } from '@/components/spinner'
 import {
   createUploadBatch,
@@ -10,6 +10,7 @@ import {
   skipUploadBatchItems,
   type UploadBatchItem,
 } from '@/lib/upload-api'
+import type { PickedUpload } from '@/lib/dropped-files'
 
 const PARALLEL_UPLOADS = 3
 const STORED_BATCHES_KEY = 'capifort.upload_batches'
@@ -33,6 +34,7 @@ interface UploadRow {
   batchId: string
   uploadId: string | null
   name: string
+  relativePath: string
   size: number
   status: RowStatus
   loadedBytes: number
@@ -47,16 +49,16 @@ interface TrayBatch {
   folderId: string
 }
 
-export interface UploadRequest {
+export interface UploadRequest extends PickedUpload {
   key: number
   workspaceId: string
   folderId: string
-  files: File[]
 }
 
 const ACTIVE_STATUSES: RowStatus[] = ['sending', 'saving']
 const OPEN_STATUSES: RowStatus[] = ['waiting', 'sending', 'saving', 'conflict', 'needs_file', 'interrupted']
 const CANCELLABLE_STATUSES: RowStatus[] = ['waiting', 'sending', 'saving', 'conflict', 'needs_file', 'interrupted']
+const COLLAPSE_GROUPS_ABOVE = 50
 
 function formatBytes(bytes: number) {
   const units = ['B', 'KB', 'MB', 'GB']
@@ -84,6 +86,7 @@ function rowFromItem(batchId: string, item: UploadBatchItem, hasFile: boolean): 
     batchId,
     uploadId: item.upload_id,
     name: item.name,
+    relativePath: item.relative_path || item.name,
     size: item.size,
     status: statusByServerStatus[item.status] || 'failed',
     loadedBytes: 0,
@@ -119,7 +122,9 @@ export function UploadTray({
   const [batches, setBatches] = useState<TrayBatch[]>([])
   const [rows, setRows] = useState<UploadRow[]>([])
   const [notice, setNotice] = useState('')
+  const [info, setInfo] = useState('')
   const [collapsed, setCollapsed] = useState(false)
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
   // File objects and XHR handles are not state: they never render and must not be copied on every update
   const filesRef = useRef(new Map<string, File>())
@@ -195,17 +200,29 @@ export function UploadTray({
   const startBatch = async (uploadRequest: UploadRequest) => {
     setNotice('')
     setCollapsed(false)
-    const clientFiles = uploadRequest.files.map((file, index) => ({ clientId: `${uploadRequest.key}-${index}`, file }))
+    const skippedCount = uploadRequest.skippedCount
+    setInfo(skippedCount ? `${skippedCount} system file${skippedCount === 1 ? '' : 's'} skipped` : '')
+    if (uploadRequest.files.length === 0 && uploadRequest.emptyFolders.length === 0) {
+      setInfo('Nothing to upload: the selection only had system files.')
+      return
+    }
+
+    const clientFiles = uploadRequest.files.map((picked, index) => ({
+      clientId: `${uploadRequest.key}-${index}`,
+      ...picked,
+    }))
     try {
       const batch = await createUploadBatch(
         uploadRequest.workspaceId,
         uploadRequest.folderId,
-        clientFiles.map(({ clientId, file }) => ({
+        clientFiles.map(({ clientId, file, relativePath }) => ({
           client_id: clientId,
           name: file.name,
           size: file.size,
           mime_type: file.type || null,
-        }))
+          relative_path: relativePath.includes('/') ? relativePath : null,
+        })),
+        uploadRequest.emptyFolders
       )
       clientFiles.forEach(({ clientId, file }) => filesRef.current.set(`${batch.id}:${clientId}`, file))
       setBatches((previous) => [
@@ -213,6 +230,7 @@ export function UploadTray({
         { id: batch.id, workspaceId: uploadRequest.workspaceId, folderId: batch.folder_id },
       ])
       setRows((previous) => [...previous, ...batch.items.map((item) => rowFromItem(batch.id, item, true))])
+      onFileUploaded(batch.folder_id)
     } catch (err: any) {
       setNotice(err.message || 'Could not start the upload.')
     }
@@ -318,9 +336,11 @@ export function UploadTray({
     const matchedKeys: string[] = []
     let unmatched = 0
     pickedFiles.forEach((file) => {
-      const match = waitingForFile.find(
-        (row) => row.name === file.name && row.size === file.size && !matchedKeys.includes(row.key)
-      )
+      const pickedPath = file.webkitRelativePath || file.name
+      const isFree = (row: UploadRow) => row.size === file.size && !matchedKeys.includes(row.key)
+      const match =
+        waitingForFile.find((row) => isFree(row) && row.relativePath === pickedPath) ||
+        waitingForFile.find((row) => isFree(row) && row.name === file.name)
       if (!match) {
         unmatched += 1
         return
@@ -336,11 +356,13 @@ export function UploadTray({
     setRows([])
     setBatches([])
     setNotice('')
+    setInfo('')
+    setOpenGroups({})
     filesRef.current.clear()
     writeStoredBatches([])
   }
 
-  if (rows.length === 0 && !notice) return null
+  if (rows.length === 0 && !notice && !info) return null
 
   const countedRows = rows.filter((row) => row.status !== 'rejected')
   const doneCount = rows.filter((row) => row.status === 'done').length
@@ -408,6 +430,8 @@ export function UploadTray({
             </p>
           )}
 
+          {info && <p className="border-b border-[#eceae4] px-4 py-2 text-xs text-slate-500">{info}</p>}
+
           {conflictRows.length > 1 && (
             <div className="flex flex-wrap items-center gap-1.5 border-b border-[#eceae4] bg-amber-50 px-4 py-2 text-xs text-amber-900">
               <span className="mr-1">{conflictRows.length} files already exist here</span>
@@ -445,16 +469,37 @@ export function UploadTray({
           )}
 
           <ul className="max-h-[320px] overflow-y-auto">
-            {rows.map((row) => (
-              <UploadRowItem
-                key={row.key}
-                row={row}
-                hasFile={filesRef.current.has(row.key)}
-                onCancel={() => cancelRows([row])}
-                onRetry={() => retryRows([row])}
-                onChoose={(choice) => chooseConflict([row], choice)}
-              />
-            ))}
+            {groupRowsByFolder(rows).map((group) => {
+              const isOpen = !group.folderName || (openGroups[group.key] ?? group.rows.length <= COLLAPSE_GROUPS_ABOVE)
+              const visibleRows = isOpen
+                ? group.rows
+                : group.rows.filter((row) => row.status === 'failed' || row.status === 'conflict')
+              return (
+                <li key={group.key}>
+                  {group.folderName && (
+                    <FolderGroupHeader
+                      folderName={group.folderName}
+                      groupRows={group.rows}
+                      isOpen={isOpen}
+                      onToggle={() => setOpenGroups((previous) => ({ ...previous, [group.key]: !isOpen }))}
+                    />
+                  )}
+                  <ul>
+                    {visibleRows.map((row) => (
+                      <UploadRowItem
+                        key={row.key}
+                        row={row}
+                        folderPath={group.folderName ? row.relativePath.split('/').slice(1, -1).join('/') : ''}
+                        hasFile={filesRef.current.has(row.key)}
+                        onCancel={() => cancelRows([row])}
+                        onRetry={() => retryRows([row])}
+                        onChoose={(choice) => chooseConflict([row], choice)}
+                      />
+                    ))}
+                  </ul>
+                </li>
+              )
+            })}
           </ul>
         </>
       )}
@@ -484,14 +529,59 @@ function ConflictButtons({ onChoose, suffix = '' }: { onChoose: (choice: Conflic
   )
 }
 
+function groupRowsByFolder(rows: UploadRow[]) {
+  const groups: Array<{ key: string; folderName: string; rows: UploadRow[] }> = []
+  rows.forEach((row) => {
+    const folderName = row.relativePath.includes('/') ? row.relativePath.split('/')[0] : ''
+    const key = `${row.batchId}:${folderName}`
+    const group = groups.find((existing) => existing.key === key)
+    if (group) group.rows.push(row)
+    else groups.push({ key, folderName, rows: [row] })
+  })
+  return groups
+}
+
+function FolderGroupHeader({
+  folderName,
+  groupRows,
+  isOpen,
+  onToggle,
+}: {
+  folderName: string
+  groupRows: UploadRow[]
+  isOpen: boolean
+  onToggle: () => void
+}) {
+  const countedRows = groupRows.filter((row) => row.status !== 'rejected')
+  const doneCount = countedRows.filter((row) => row.status === 'done').length
+  const failedCount = countedRows.filter((row) => row.status === 'failed').length
+  return (
+    <button
+      onClick={onToggle}
+      aria-expanded={isOpen}
+      className="flex w-full items-center gap-2 border-b border-[#f1efe9] bg-[#faf9f6] px-4 py-2 text-left hover:bg-[#f4f2ec]"
+    >
+      {isOpen ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500" />}
+      <Folder size={14} className="text-slate-500" />
+      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-900">{folderName}</span>
+      <span className="text-xs text-slate-500">
+        {doneCount} of {countedRows.length}
+        {failedCount > 0 && ` · ${failedCount} failed`}
+      </span>
+    </button>
+  )
+}
+
 function UploadRowItem({
   row,
+  folderPath,
   hasFile,
   onCancel,
   onRetry,
   onChoose,
 }: {
   row: UploadRow
+  folderPath: string
   hasFile: boolean
   onCancel: () => void
   onRetry: () => void
@@ -520,7 +610,10 @@ function UploadRowItem({
     <li className="border-b border-[#f1efe9] px-4 py-2.5 last:border-b-0">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium text-slate-900">{row.name}</p>
+          <p className="truncate text-[13px] font-medium text-slate-900">
+            {folderPath && <span className="font-normal text-slate-400">{folderPath}/</span>}
+            {row.name}
+          </p>
           <p className={`truncate text-xs ${statusColor[row.status] || 'text-slate-500'}`}>
             {statusText[row.status]}
             {row.status === 'failed' && !hasFile && ' · re-select to retry'}

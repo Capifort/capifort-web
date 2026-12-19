@@ -27,6 +27,8 @@ export const listUploads = (workspaceId: string, status?: string): Promise<Uploa
 export interface UploadBatchItem {
   client_id: string
   name: string
+  relative_path: string | null
+  folder_id: string | null
   size: number
   status: string
   upload_id: string | null
@@ -53,16 +55,18 @@ export interface UploadBatchFile {
   name: string
   size: number
   mime_type: string | null
+  relative_path: string | null
 }
 
 export const createUploadBatch = (
   workspaceId: string,
   folderId: string,
-  files: UploadBatchFile[]
+  files: UploadBatchFile[],
+  emptyFolders: string[]
 ): Promise<UploadBatch> =>
   apiFetch(`/api/workspaces/${workspaceId}/uploads/batches`, {
     method: 'POST',
-    body: JSON.stringify({ folder_id: folderId, files }),
+    body: JSON.stringify({ folder_id: folderId, files, empty_folders: emptyFolders }),
   })
 
 export const getUploadBatch = (workspaceId: string, batchId: string): Promise<UploadBatch> =>
