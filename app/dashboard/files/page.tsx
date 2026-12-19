@@ -1,19 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Folder as FolderIcon, X } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import {
   getRootFolder,
   getFolderContents,
   createFolder,
-  uploadFile,
   type FileItem,
   type Folder,
   type FolderContents,
 } from '@/lib/file-api'
 import { Spinner } from '@/components/spinner'
 import { DocumentViewer } from '@/components/document-viewer'
+import { UploadTray, type UploadRequest } from '@/components/upload-tray'
 
 function formatBytes(bytes: number | null) {
   if (!bytes) return '—'
@@ -134,10 +134,11 @@ export default function FilesPage() {
   const [contents, setContents] = useState<FolderContents | null>(null)
   const [status, setStatus] = useState<'loading' | 'error' | 'success'>('loading')
   const [newFolderOpen, setNewFolderOpen] = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const [uploadError, setUploadError] = useState('')
+  const [uploadRequest, setUploadRequest] = useState<UploadRequest | null>(null)
   const [dragging, setDragging] = useState(false)
   const [viewingFile, setViewingFile] = useState<FileItem | null>(null)
+  const currentFolderRef = useRef<string | undefined>(undefined)
+  const refreshTimerRef = useRef<number | undefined>(undefined)
 
   const loadContents = (folderId: string) => {
     if (!workspaceId) return
@@ -176,6 +177,7 @@ export default function FilesPage() {
   }
 
   const currentFolderId = breadcrumb[breadcrumb.length - 1]?.id
+  currentFolderRef.current = currentFolderId
 
   const handleCreateFolder = async (name: string) => {
     if (!workspaceId || !currentFolderId) return
@@ -183,21 +185,26 @@ export default function FilesPage() {
     loadContents(currentFolderId)
   }
 
-  const uploadFiles = async (files: File[]) => {
-    if (files.length === 0 || uploading || !workspaceId || !currentFolderId) return
-    setUploadError('')
-    setUploading(true)
-    try {
-      for (const file of files) {
-        await uploadFile(workspaceId, currentFolderId, file)
-      }
-    } catch (err: any) {
-      setUploadError(err.message || 'Failed to upload file.')
-    } finally {
-      setUploading(false)
-      // Reload even after a failure: earlier files in the batch may have uploaded
-      loadContents(currentFolderId)
-    }
+  const uploadFiles = (files: File[]) => {
+    if (files.length === 0 || !workspaceId || !currentFolderId) return
+    setUploadRequest((previous) => ({
+      key: (previous?.key || 0) + 1,
+      workspaceId,
+      folderId: currentFolderId,
+      files,
+    }))
+  }
+
+  // A batch finishes files every few hundred ms; reload the list at most once per second, without the loading state
+  const refreshAfterUpload = (folderId: string) => {
+    if (!workspaceId || folderId !== currentFolderRef.current) return
+    window.clearTimeout(refreshTimerRef.current)
+    refreshTimerRef.current = window.setTimeout(() => {
+      if (folderId !== currentFolderRef.current) return
+      getFolderContents(workspaceId, folderId)
+        .then(setContents)
+        .catch(() => {})
+    }, 1000)
   }
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,21 +253,14 @@ export default function FilesPage() {
           >
             New folder
           </button>
-          <label
-            className={`flex h-11 items-center gap-2 rounded-full bg-[#0a0b0f] px-[22px] text-sm font-medium text-white hover:bg-slate-800 focus-within:ring-2 focus-within:ring-slate-400 ${
-              uploading ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-            }`}
-          >
-            {uploading && <Spinner size={15} />}
-            {uploading ? 'Uploading…' : 'Upload files'}
-            <input type="file" multiple onChange={handleFileInput} disabled={uploading} className="sr-only" />
+          <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#0a0b0f] px-[22px] text-sm font-medium text-white hover:bg-slate-800 focus-within:ring-2 focus-within:ring-slate-400">
+            Upload files
+            <input type="file" multiple onChange={handleFileInput} className="sr-only" />
           </label>
         </div>
       </header>
 
-      {uploadError && (
-        <div role="alert" className="border-b border-red-100 bg-red-50 px-5 py-2 text-sm text-red-700 sm:px-10">{uploadError}</div>
-      )}
+      <UploadTray request={uploadRequest} onFileUploaded={refreshAfterUpload} />
 
       {newFolderOpen && <NewFolderModal onClose={() => setNewFolderOpen(false)} onCreate={handleCreateFolder} />}
 
