@@ -6,7 +6,8 @@ import { AlertTriangle, ChevronLeft } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { AuditControls } from '@/components/sherlock/audit-controls'
-import { applyAuditEvent, type AuditEntry, type AuditTask, emptyAudit, openControls } from '@/lib/audit-events'
+import { EvidencePanel } from '@/components/sherlock/evidence-panel'
+import { applyAuditEvent, type AuditEntry, type AuditTask, auditTasks, emptyAudit, hasEvidence, openControls } from '@/lib/audit-events'
 import {
   approveControls,
   cancelInvestigation,
@@ -40,13 +41,18 @@ const RECONNECT_MS = 1000
 // Scroll with new text only while the reader is already near the end
 const FOLLOW_DISTANCE_PX = 160
 
-function TaskRow({ task }: { task: AuditTask }) {
+function TaskRow({ task, onOpenEvidence }: { task: AuditTask; onOpenEvidence: (taskId: string) => void }) {
   const statusText = !task.status ? 'Running' : task.status === 'completed' ? 'Done' : task.status.replace('_', ' ')
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#eceae4] px-4 py-2.5 last:border-b-0">
       {task.controlId && <span className="w-28 flex-shrink-0 text-[13px] font-medium text-slate-900">{task.controlId}</span>}
       <span className="min-w-0 flex-1 basis-52 text-sm text-slate-600">
         {task.summary || task.capability.replace(/[._]/g, ' ')}
+        {hasEvidence(task) && (
+          <button onClick={() => onOpenEvidence(task.id)} className="ml-2 font-medium text-sky-700 hover:underline">
+            View evidence
+          </button>
+        )}
       </span>
       <span
         className={`text-[13px] font-medium ${
@@ -88,13 +94,13 @@ function AuditorMessage({ text }: { text: string }) {
   )
 }
 
-function ConversationEntry({ entry }: { entry: AuditEntry }) {
+function ConversationEntry({ entry, onOpenEvidence }: { entry: AuditEntry; onOpenEvidence: (taskId: string) => void }) {
   if (entry.kind === 'auditor') return <AuditorMessage text={entry.text} />
   if (entry.kind === 'turn') return <TurnEntry entry={entry} />
   if (entry.kind === 'tasks') {
     return (
       <ul className="rounded-[14px] border border-[#e8e6df] bg-white">
-        {entry.tasks?.map((task) => <TaskRow key={task.id} task={task} />)}
+        {entry.tasks?.map((task) => <TaskRow key={task.id} task={task} onOpenEvidence={onOpenEvidence} />)}
       </ul>
     )
   }
@@ -116,6 +122,7 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
   const [showOpenControls, setShowOpenControls] = useState(false)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [evidenceTaskId, setEvidenceTaskId] = useState<string | null>(null)
   const messageInput = useRef<HTMLTextAreaElement>(null)
   const conversation = useRef<HTMLDivElement>(null)
   const followsEnd = useRef(true)
@@ -234,6 +241,8 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
   const openCount = openControls(audit).length
   const controlCount = audit.controls.length
   const needsApproval = audit.status === 'awaiting_controls' && !audit.isApproved && controlCount > 0
+  const evidenceControlId = auditTasks(audit).find((task) => task.id === evidenceTaskId)?.controlId
+  const evidenceControl = audit.controls.find((control) => control.id === evidenceControlId)
   const visibleError = errorMessage || audit.errorMessage
 
   return (
@@ -298,7 +307,7 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
             <div className="mx-auto w-full max-w-[752px] space-y-5 px-5 py-7 sm:px-7">
               <AuditorMessage text={investigation.question} />
               {audit.entries.map((entry) => (
-                <ConversationEntry key={entry.key} entry={entry} />
+                <ConversationEntry key={entry.key} entry={entry} onOpenEvidence={setEvidenceTaskId} />
               ))}
 
               {needsApproval && (
@@ -370,8 +379,18 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
             </form>
           )}
         </section>
-        <AuditControls audit={audit} />
+        <AuditControls audit={audit} onOpenEvidence={setEvidenceTaskId} />
       </div>
+      {evidenceTaskId && (
+        <EvidencePanel
+          key={evidenceTaskId}
+          workspaceId={workspaceId}
+          auditId={auditId}
+          taskId={evidenceTaskId}
+          controlObjective={evidenceControl?.objective || ''}
+          onClose={() => setEvidenceTaskId(null)}
+        />
+      )}
     </div>
   )
 }
