@@ -177,3 +177,83 @@ export const setAgentEnabled = (agentId: string, version: string, enabled: boole
   apiFetch(`${agentsPath}/${agentId}/versions/${version}/${enabled ? 'enable' : 'disable'}`, { method: 'POST' })
 
 export const getSupervisorTools = (): Promise<SupervisorTools> => apiFetch(`${agentsPath}/supervisor-tools`)
+
+export interface EvidenceCitation {
+  kind: 'passage' | 'rows' | 'fact' | 'calculation'
+  file_id?: string
+  file_version_id?: string
+  file_name?: string
+  location?: string
+  page?: number | null
+  bbox?: number[] | null
+  quote?: string
+  key?: string
+  value?: string
+  needs_review?: boolean
+  dataset_id?: string
+  // For rows: the places in the source files. For a calculation: how many rows it has
+  places?: { file_name: string; sheet: string | null; page: number | null; rows: number[] }[]
+  rows?: number
+}
+
+export interface EvidenceItem {
+  evidence_id: string
+  statement: string
+  stance: 'supports' | 'contradicts' | 'context'
+  citations: EvidenceCitation[]
+  unverified_numbers: string[]
+}
+
+export interface TaskEvidence {
+  task_id: string
+  control_id: string | null
+  created_at: string
+  summary: string
+  requirements: {
+    number: number
+    requirement: string
+    status: 'met' | 'partial' | 'missing'
+    evidence_ids: string[]
+    note: string
+  }[]
+  evidence: EvidenceItem[]
+  inconsistencies: { description: string; evidence_ids: string[] }[]
+  missing: { what: string; why: string }[]
+  datasets: {
+    dataset_id: string
+    description: string
+    rows: number
+    reconciliation: { status: string; expected?: Record<string, string>; actual?: Record<string, string> }
+  }[]
+}
+
+export interface SourceFile {
+  file_id: string
+  file_version_id: string
+  file_name: string
+}
+
+export interface DatasetDetail {
+  id: string
+  name: string
+  row_count: number
+  columns: string[]
+  rows: (string | null)[][]
+  rows_available: boolean
+  code: { kind: 'sql' | 'python'; code: string; output: string | null; created_at: string } | null
+  parents: { id: string; name: string; row_count: number }[]
+  source_files: SourceFile[]
+}
+
+export const getTaskEvidence = (workspaceId: string, auditId: string, taskId: string): Promise<TaskEvidence> =>
+  apiFetch(`${base(workspaceId)}/${auditId}/tasks/${taskId}/evidence`)
+
+export const getDataset = (
+  workspaceId: string,
+  auditId: string,
+  datasetId: string,
+  sourceRows: number[] = []
+): Promise<DatasetDetail> =>
+  apiFetch(
+    `${base(workspaceId)}/${auditId}/datasets/${datasetId}?${sourceRows.map((row) => `source_rows=${row}`).join('&')}`
+  )

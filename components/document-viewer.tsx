@@ -15,11 +15,14 @@ export function DocumentViewer({
   workspaceId,
   file,
   focus,
+  citedVersionId,
   onClose,
 }: {
   workspaceId: string
   file: { id: string; name: string }
   focus?: ViewerFocus
+  // The version a citation rests on, which may no longer be the one shown
+  citedVersionId?: string
   onClose: () => void
 }) {
   const [viewUrl, setViewUrl] = useState('')
@@ -50,7 +53,7 @@ export function DocumentViewer({
   const downloadOriginal = async () => {
     setDownloading(true)
     try {
-      const download = await getFileDownloadUrl(workspaceId, file.id)
+      const download = await getFileDownloadUrl(workspaceId, file.id, citedVersionId || undefined)
       window.location.href = download.download_url
     } finally {
       setDownloading(false)
@@ -78,6 +81,11 @@ export function DocumentViewer({
           </button>
         </div>
 
+        {status === 'success' && citedVersionId && shownVersionId !== citedVersionId && (
+          <p role="alert" className="bg-amber-100 px-5 py-2.5 text-sm text-amber-900">
+            This file has changed since it was cited, and the newer version is shown here. Download gives the cited version.
+          </p>
+        )}
         <div className="flex min-h-0 flex-1 items-center justify-center bg-slate-50">
           {status === 'loading' && (
             <div className="flex items-center gap-2 text-sm text-slate-400">
