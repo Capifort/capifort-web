@@ -58,6 +58,9 @@ export const emptyAudit = (status: string): AuditState => ({
 
 export const auditTasks = (audit: AuditState) => audit.entries.flatMap((entry) => entry.tasks || [])
 
+// Only a finished evidence task has stored evidence to open
+export const hasEvidence = (task: AuditTask) => task.capability === 'evidence.collect' && task.status === 'completed'
+
 export const openControls = (audit: AuditState) => audit.controls.filter((control) => !audit.conclusions[control.id])
 
 function putEntry(audit: AuditState, entry: AuditEntry): AuditState {

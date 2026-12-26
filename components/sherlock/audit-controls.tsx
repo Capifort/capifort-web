@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { auditTasks, type AuditControl, type AuditState } from '@/lib/audit-events'
+import { auditTasks, hasEvidence, type AuditControl, type AuditState } from '@/lib/audit-events'
 
 const CHIP_STYLES: Record<string, string> = {
   Effective: 'bg-emerald-50 text-emerald-700',
@@ -25,9 +25,20 @@ function controlLabel(audit: AuditState, control: AuditControl) {
   return tasks.length > 0 ? 'Tested' : 'Approved'
 }
 
-function ControlDetails({ audit, control }: { audit: AuditState; control: AuditControl }) {
+function ControlDetails({
+  audit,
+  control,
+  onOpenEvidence,
+}: {
+  audit: AuditState
+  control: AuditControl
+  onOpenEvidence: (taskId: string) => void
+}) {
   const conclusion = audit.conclusions[control.id]
   const citedTasks = auditTasks(audit).filter((task) => conclusion?.taskIds.includes(task.id) && task.summary)
+  const evidenceTasks = auditTasks(audit)
+    .filter((task) => task.controlId === control.id && hasEvidence(task))
+    .reverse()
   return (
     <div className="space-y-3 px-2 pb-4 text-sm text-slate-900">
       {control.description && <p className="text-slate-600">{control.description}</p>}
@@ -42,8 +53,17 @@ function ControlDetails({ audit, control }: { audit: AuditState; control: AuditC
       {control.evidenceRequired.length > 0 && (
         <p className="text-slate-600">Evidence needed: {control.evidenceRequired.join(', ')}</p>
       )}
+      {evidenceTasks.map((task, index) => (
+        <button
+          key={task.id}
+          onClick={() => onOpenEvidence(task.id)}
+          className="mr-2 min-h-11 rounded-full border border-[#dedbd2] bg-white px-4 font-medium hover:border-slate-400"
+        >
+          {index === 0 ? 'View evidence' : 'View earlier evidence'}
+        </button>
+      ))}
       {conclusion && (
-        <div className="rounded-full bg-[#faf9f6] p-3">
+        <div className="rounded-xl bg-[#faf9f6] p-3">
           <p className="font-medium">{conclusion.reason || 'Concluded without a note'}</p>
           {citedTasks.map((task) => (
             <p key={task.id} className="mt-1 text-slate-600">
@@ -56,7 +76,13 @@ function ControlDetails({ audit, control }: { audit: AuditState; control: AuditC
   )
 }
 
-export function AuditControls({ audit }: { audit: AuditState }) {
+export function AuditControls({
+  audit,
+  onOpenEvidence,
+}: {
+  audit: AuditState
+  onOpenEvidence: (taskId: string) => void
+}) {
   const [openControlId, setOpenControlId] = useState<string | null>(null)
   // Generated controls come first: nobody has reviewed them before
   const orderedControls = [...audit.controls].sort((a, b) => Number(b.isGenerated) - Number(a.isGenerated))
@@ -107,7 +133,7 @@ export function AuditControls({ audit }: { audit: AuditState }) {
                 />
               </span>
             </button>
-            {isOpen && <ControlDetails audit={audit} control={control} />}
+            {isOpen && <ControlDetails audit={audit} control={control} onOpenEvidence={onOpenEvidence} />}
           </div>
         )
       })}
