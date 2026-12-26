@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Newsreader } from 'next/font/google'
+import { Inter, Newsreader, Schibsted_Grotesk } from 'next/font/google'
 import { AppAuthProvider } from '@/providers/auth-provider'
 import './globals.css'
 
@@ -16,6 +16,13 @@ const newsreader = Newsreader({
   display: 'swap',
   weight: ['400', '500'],
   style: ['normal', 'italic'],
+})
+
+const schibstedGrotesk = Schibsted_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+  weight: ['400', '500', '600', '700'],
 })
 
 // Amplify answers Next's page-data (RSC) requests for prebuilt pages with static HTML,
@@ -36,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
+    <html lang="en" className={`${inter.variable} ${newsreader.variable} ${schibstedGrotesk.variable}`}>
       <body className="font-sans antialiased text-slate-900 bg-white">
         <AppAuthProvider>{children}</AppAuthProvider>
       </body>
