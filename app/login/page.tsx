@@ -23,7 +23,7 @@ export default function LoginPage() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!username || !password) {
-      setError('Enter your username and password.')
+      setError('Enter your email or username and password.')
       return
     }
     setError('')
@@ -65,7 +65,7 @@ export default function LoginPage() {
             )}
             <div className="flex flex-col gap-2">
               <label className="font-semibold" htmlFor="username">
-                Username
+                Email or username
               </label>
               <input
                 className="w-full h-[52px] text-[#081626] bg-white border border-[#7c8ca3] rounded-[6px] px-4"
