@@ -13,13 +13,13 @@ type SettingsTab = 'members' | 'domain' | 'workspace' | 'ingestion' | 'agents' |
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'members', label: 'Members' },
-  { id: 'domain', label: 'Domain' },
   { id: 'workspace', label: 'Workspace' },
   { id: 'ingestion', label: 'Ingestion' },
 ]
 
-// The agent registry and the organisation list are global, so only platform admins manage them
+// Domains, the agent registry and the organisation list are global, so only platform admins manage them
 const ADMIN_TABS: { id: SettingsTab; label: string }[] = [
+  { id: 'domain', label: 'Domain' },
   { id: 'agents', label: 'Agents' },
   { id: 'organisation', label: 'Organisations' },
 ]
@@ -54,7 +54,7 @@ export default function SettingsPage() {
 
       <div className="px-8 py-8">
         {activeTab === 'members' && <MembersTab />}
-        {activeTab === 'domain' && <DomainTab />}
+        {activeTab === 'domain' && user?.role === 'admin' && <DomainTab />}
         {activeTab === 'workspace' && <WorkspaceTab />}
         {activeTab === 'ingestion' && <IngestionTab />}
         {activeTab === 'agents' && user?.role === 'admin' && <AgentsTab />}
