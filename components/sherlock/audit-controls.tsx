@@ -16,7 +16,7 @@ const CHIP_STYLES: Record<string, string> = {
 
 const CONCLUSION_LABELS = { effective: 'Effective', exception: 'Exception', deferred: 'Deferred' }
 
-function controlLabel(audit: AuditState, control: AuditControl) {
+export function controlLabel(audit: AuditState, control: AuditControl) {
   const conclusion = audit.conclusions[control.id]
   if (conclusion) return CONCLUSION_LABELS[conclusion.result]
   if (!audit.isApproved) return 'Proposed'
