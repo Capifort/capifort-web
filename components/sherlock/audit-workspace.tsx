@@ -2,7 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ChevronLeft } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, Download } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { AuditControls } from '@/components/sherlock/audit-controls'
@@ -119,6 +119,7 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
   const [unreadMessages, setUnreadMessages] = useState<string[]>([])
   const [approvingVersion, setApprovingVersion] = useState(0)
   const [closing, setClosing] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [showOpenControls, setShowOpenControls] = useState(false)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -227,6 +228,21 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
     }
   }
 
+  const downloadControls = async () => {
+    setErrorMessage('')
+    setDownloading(true)
+    try {
+      // The PDF renderer is large, so it loads only when someone downloads
+      const { downloadControlsPdf } = await import('@/components/sherlock/controls-pdf')
+      await downloadControlsPdf(audit, investigation.question, auditId)
+    } catch (error) {
+      console.error('Controls PDF failed', error)
+      setErrorMessage('Could not create the controls PDF. Try again.')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   const cancelAudit = async () => {
     setConfirmingCancel(false)
     setErrorMessage('')
@@ -263,9 +279,9 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
             {controlCount > 0 && `${controlCount - openCount} of ${controlCount} controls concluded`}
           </p>
         </div>
-        {!isFinished && (
-          <div className="flex items-center gap-2 text-sm font-medium">
-            {confirmingCancel ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+          {!isFinished &&
+            (confirmingCancel ? (
               <>
                 <button onClick={cancelAudit} className="min-h-11 rounded-full bg-red-700 px-4 text-white hover:bg-red-800">
                   Stop for good
@@ -278,7 +294,17 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
               <button onClick={() => setConfirmingCancel(true)} className="min-h-11 rounded-full px-3 text-slate-600 hover:bg-slate-100">
                 Cancel audit
               </button>
-            )}
+            ))}
+          <button
+            onClick={downloadControls}
+            disabled={downloading || controlCount === 0}
+            title={controlCount === 0 ? 'There are no controls yet' : undefined}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dedbd2] bg-white px-4 hover:border-slate-400 disabled:opacity-50"
+          >
+            <Download size={16} strokeWidth={1.75} />
+            {downloading ? 'Preparing PDF…' : 'Download Controls'}
+          </button>
+          {!isFinished && (
             <button
               onClick={requestClose}
               disabled={closing}
@@ -286,8 +312,8 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
             >
               {closing ? 'Closing…' : 'Close audit'}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       {showOpenControls && openCount > 0 && !isFinished && (
