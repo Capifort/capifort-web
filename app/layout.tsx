@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: {
-    default: 'Capifort — AI Operating System for Enterprise Intelligence',
+    default: 'Capifort — AI Audit Platform',
     template: '%s — Capifort',
   },
   description: 'Capifort connects every source of your organizational knowledge and helps your team search, reason, automate, and execute with confidence.',
