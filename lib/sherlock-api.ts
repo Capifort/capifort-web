@@ -61,8 +61,61 @@ export const approveControls = (workspaceId: string, auditId: string, version: n
     body: JSON.stringify({ version }),
   })
 
-export const closeAudit = (workspaceId: string, auditId: string): Promise<void> =>
-  apiFetch(`${auditsPath(workspaceId)}/${auditId}/close`, { method: 'POST' })
+// Dates as YYYY-MM-DD; both or neither
+export const closeAudit = (
+  workspaceId: string,
+  auditId: string,
+  periodStart: string,
+  periodEnd: string
+): Promise<void> =>
+  apiFetch(`${auditsPath(workspaceId)}/${auditId}/close`, {
+    method: 'POST',
+    body: JSON.stringify({ period_start: periodStart || null, period_end: periodEnd || null }),
+  })
+
+export interface Workpaper {
+  version: number
+  based_on_version: number | null
+  kind: 'draft' | 'signed' | 'correction'
+  status: 'queued' | 'building' | 'ready' | 'failed'
+  created_by: { id: string; name: string } | null
+  created_at: string
+  reason: string | null
+  reviewed_by: { id: string; name: string } | null
+  reviewed_at: string | null
+  review_note: string | null
+  size_bytes: number | null
+  sha256: string | null
+  error_message: string | null
+  problems: string[]
+  can_sign: boolean
+}
+
+const workpapersPath = (workspaceId: string, auditId: string) => `${base(workspaceId)}/${auditId}/workpapers`
+
+// Newest version first
+export const listWorkpapers = (workspaceId: string, auditId: string): Promise<Workpaper[]> =>
+  apiFetch(workpapersPath(workspaceId, auditId))
+
+// A correction needs a reason; the first workpaper of an older audit does not
+export const createWorkpaper = (workspaceId: string, auditId: string, reason: string | null): Promise<void> =>
+  apiFetch(workpapersPath(workspaceId, auditId), { method: 'POST', body: JSON.stringify({ reason }) })
+
+export const retryWorkpaper = (workspaceId: string, auditId: string, version: number): Promise<void> =>
+  apiFetch(`${workpapersPath(workspaceId, auditId)}/${version}/retry`, { method: 'POST' })
+
+export const signWorkpaper = (workspaceId: string, auditId: string, version: number, note: string): Promise<void> =>
+  apiFetch(`${workpapersPath(workspaceId, auditId)}/${version}/sign-off`, {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  })
+
+export const getWorkpaperDownload = (
+  workspaceId: string,
+  auditId: string,
+  version: number
+): Promise<{ url: string; expires_in: number }> =>
+  apiFetch(`${workpapersPath(workspaceId, auditId)}/${version}/download`)
 
 export async function streamInvestigationEvents(
   workspaceId: string,
