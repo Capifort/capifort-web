@@ -2,11 +2,12 @@
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ChevronLeft } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, Download } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { AuditControls } from '@/components/sherlock/audit-controls'
 import { EvidencePanel } from '@/components/sherlock/evidence-panel'
+import { WorkpaperCard } from '@/components/sherlock/workpaper-card'
 import { applyAuditEvent, type AuditEntry, type AuditTask, auditTasks, emptyAudit, hasEvidence, openControls } from '@/lib/audit-events'
 import {
   approveControls,
@@ -119,6 +120,10 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
   const [unreadMessages, setUnreadMessages] = useState<string[]>([])
   const [approvingVersion, setApprovingVersion] = useState(0)
   const [closing, setClosing] = useState(false)
+  const [confirmingClose, setConfirmingClose] = useState(false)
+  const [periodStart, setPeriodStart] = useState('')
+  const [periodEnd, setPeriodEnd] = useState('')
+  const [downloading, setDownloading] = useState(false)
   const [showOpenControls, setShowOpenControls] = useState(false)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -212,18 +217,40 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
     }
   }
 
-  const requestClose = async () => {
+  const requestClose = () => {
     setErrorMessage('')
     if (openControls(audit).length > 0) {
       setShowOpenControls(true)
       return
     }
+    setConfirmingClose(true)
+  }
+
+  const confirmClose = async (event: FormEvent) => {
+    event.preventDefault()
+    setErrorMessage('')
+    setConfirmingClose(false)
     setClosing(true)
     try {
-      await closeAudit(workspaceId, auditId)
+      await closeAudit(workspaceId, auditId, periodStart, periodEnd)
     } catch (error: any) {
       setClosing(false)
       setErrorMessage(error?.message || 'Could not close the audit.')
+    }
+  }
+
+  const downloadControls = async () => {
+    setErrorMessage('')
+    setDownloading(true)
+    try {
+      // The PDF renderer is large, so it loads only when someone downloads
+      const { downloadControlsPdf } = await import('@/components/sherlock/controls-pdf')
+      await downloadControlsPdf(audit, investigation.question, auditId)
+    } catch (error) {
+      console.error('Controls PDF failed', error)
+      setErrorMessage('Could not create the controls PDF. Try again.')
+    } finally {
+      setDownloading(false)
     }
   }
 
@@ -263,9 +290,9 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
             {controlCount > 0 && `${controlCount - openCount} of ${controlCount} controls concluded`}
           </p>
         </div>
-        {!isFinished && (
-          <div className="flex items-center gap-2 text-sm font-medium">
-            {confirmingCancel ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+          {!isFinished &&
+            (confirmingCancel ? (
               <>
                 <button onClick={cancelAudit} className="min-h-11 rounded-full bg-red-700 px-4 text-white hover:bg-red-800">
                   Stop for good
@@ -278,22 +305,71 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
               <button onClick={() => setConfirmingCancel(true)} className="min-h-11 rounded-full px-3 text-slate-600 hover:bg-slate-100">
                 Cancel audit
               </button>
-            )}
+            ))}
+          <button
+            onClick={downloadControls}
+            disabled={downloading || controlCount === 0}
+            title={controlCount === 0 ? 'There are no controls yet' : undefined}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dedbd2] bg-white px-4 hover:border-slate-400 disabled:opacity-50"
+          >
+            <Download size={16} strokeWidth={1.75} />
+            {downloading ? 'Preparing PDF…' : 'Download Controls'}
+          </button>
+          {!isFinished && (
             <button
               onClick={requestClose}
-              disabled={closing}
+              disabled={closing || confirmingClose}
               className="min-h-11 rounded-full border border-[#dedbd2] bg-white px-4 hover:border-slate-400 disabled:opacity-50"
             >
               {closing ? 'Closing…' : 'Close audit'}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       {showOpenControls && openCount > 0 && !isFinished && (
         <p role="alert" className="bg-amber-100 px-5 py-2.5 text-sm text-amber-900 sm:px-7">
           This audit stays open until every control is concluded. {openCount} left.
         </p>
+      )}
+      {confirmingClose && !isFinished && (
+        <form onSubmit={confirmClose} className="flex flex-wrap items-end gap-3 border-b border-[#e8e6df] bg-white px-5 py-4 text-sm sm:px-7">
+          <p className="w-full text-slate-600">
+            Closing ends the conversation and creates the workpaper. The period audited is optional, and can't be added later.
+          </p>
+          <label className="font-medium">
+            Period start
+            <input
+              type="date"
+              value={periodStart}
+              max={periodEnd || undefined}
+              required={Boolean(periodEnd)}
+              onChange={(event) => setPeriodStart(event.target.value)}
+              className="mt-1 block min-h-11 rounded-xl border border-[#dedbd2] bg-white px-3 font-normal"
+            />
+          </label>
+          <label className="font-medium">
+            Period end
+            <input
+              type="date"
+              value={periodEnd}
+              min={periodStart || undefined}
+              required={Boolean(periodStart)}
+              onChange={(event) => setPeriodEnd(event.target.value)}
+              className="mt-1 block min-h-11 rounded-xl border border-[#dedbd2] bg-white px-3 font-normal"
+            />
+          </label>
+          <button type="submit" className="min-h-11 rounded-full bg-[#0a0b0f] px-4 font-medium text-white hover:bg-slate-800">
+            Close audit
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmingClose(false)}
+            className="min-h-11 rounded-full px-3 font-medium hover:bg-slate-100"
+          >
+            Keep working
+          </button>
+        </form>
       )}
       {visibleError && (
         <p role="alert" className="flex items-center gap-2 bg-red-50 px-5 py-2.5 text-sm text-red-700 sm:px-7">
@@ -344,9 +420,12 @@ export function AuditWorkspace({ workspaceId, audit: investigation }: { workspac
               ))}
 
               {audit.status === 'completed' && (
-                <p className="rounded-[14px] bg-[#0a0b0f] px-5 py-4 text-white">
-                  This audit is closed. The conversation and results stay in AuditBook.
-                </p>
+                <>
+                  <p className="rounded-[14px] bg-[#0a0b0f] px-5 py-4 text-white">
+                    This audit is closed. The conversation and results stay in AuditBook.
+                  </p>
+                  <WorkpaperCard workspaceId={workspaceId} auditId={auditId} />
+                </>
               )}
             </div>
           </div>

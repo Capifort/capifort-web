@@ -34,3 +34,24 @@ export const createDomain = (name: string, entityType: string): Promise<Domain> 
     method: 'POST',
     body: JSON.stringify({ name, entity_type: entityType }),
   })
+
+export interface Organisation {
+  id: string
+  name: string
+  entity_type: string
+  workspace_count: number
+  created_at: string
+}
+
+export const listOrganisations = (): Promise<Organisation[]> => apiFetch('/api/organisations')
+
+export const createOrganisation = (organisation: {
+  name: string
+  entity_type: string
+  email: string
+  password: string
+}): Promise<Organisation> =>
+  apiFetch('/api/organisations', {
+    method: 'POST',
+    body: JSON.stringify(organisation),
+  })

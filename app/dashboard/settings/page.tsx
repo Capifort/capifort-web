@@ -6,19 +6,23 @@ import { DomainTab } from '@/components/settings/domain-tab'
 import { WorkspaceTab } from '@/components/settings/workspace-tab'
 import { IngestionTab } from '@/components/settings/ingestion-tab'
 import { AgentsTab } from '@/components/settings/agents-tab'
+import { OrganisationTab } from '@/components/settings/organisation-tab'
 import { useAuth } from '@/context/auth-context'
 
-type SettingsTab = 'members' | 'domain' | 'workspace' | 'ingestion' | 'agents'
+type SettingsTab = 'members' | 'domain' | 'workspace' | 'ingestion' | 'agents' | 'organisation'
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'members', label: 'Members' },
-  { id: 'domain', label: 'Domain' },
   { id: 'workspace', label: 'Workspace' },
   { id: 'ingestion', label: 'Ingestion' },
 ]
 
-// The agent registry is global, so only platform admins manage it
-const ADMIN_TABS: { id: SettingsTab; label: string }[] = [{ id: 'agents', label: 'Agents' }]
+// Domains, the agent registry and the organisation list are global, so only platform admins manage them
+const ADMIN_TABS: { id: SettingsTab; label: string }[] = [
+  { id: 'domain', label: 'Domain' },
+  { id: 'agents', label: 'Agents' },
+  { id: 'organisation', label: 'Organisations' },
+]
 
 export default function SettingsPage() {
   const { user } = useAuth()
@@ -50,10 +54,11 @@ export default function SettingsPage() {
 
       <div className="px-8 py-8">
         {activeTab === 'members' && <MembersTab />}
-        {activeTab === 'domain' && <DomainTab />}
+        {activeTab === 'domain' && user?.role === 'admin' && <DomainTab />}
         {activeTab === 'workspace' && <WorkspaceTab />}
         {activeTab === 'ingestion' && <IngestionTab />}
         {activeTab === 'agents' && user?.role === 'admin' && <AgentsTab />}
+        {activeTab === 'organisation' && user?.role === 'admin' && <OrganisationTab />}
       </div>
     </div>
   )
